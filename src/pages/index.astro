@@ -1,93 +1,81 @@
 ---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import { site, projects } from '../data/site';
-const year = new Date().getFullYear();
+import { site } from '../data/site';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const categories = [...new Set(projects.map((p) => p.data.category))];
 ---
 <Layout>
-  <header class="nav container">
-    <a href="#" class="logo">{site.name}</a>
-    <nav>
-      <a href="#projects">Проекти</a>
-      <a href="#about">За мен</a>
-      <a href="#contact">Контакти</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero container">
-      <p class="eyebrow"><span class="dot"></span>{site.role} · {site.location}</p>
-      <h1>Здравей, аз съм <em>{site.name}</em>.</h1>
-      <p class="intro">{site.intro}</p>
-      <div class="cta">
-        <a class="btn primary" href="#projects">Виж проектите</a>
-        <a class="btn" href={`mailto:${site.contact.email}`}>Пиши ми</a>
-      </div>
+  <main class="wrap">
+    <section class="intro">
+      <h1>{site.intro}</h1>
+      <p>{site.role} based in {site.location}. Selected work below.</p>
     </section>
 
-    <section id="projects" class="container section">
-      <h2>Избрани проекти</h2>
-      <div class="grid">
-        {projects.map((p, i) => <ProjectCard {...p} index={i} />)}
+    <section id="work">
+      <div class="filters" role="toolbar" aria-label="Filter projects">
+        <button class="chip active" data-filter="all">All <span>{projects.length}</span></button>
+        {categories.map((c) => (
+          <button class="chip" data-filter={c}>{c}s <span>{projects.filter((p) => p.data.category === c).length}</span></button>
+        ))}
       </div>
-    </section>
 
-    <section id="about" class="container section about">
-      <h2>За мен</h2>
-      <div>
-        {site.about.map((para) => <p>{para}</p>)}
-        <ul class="skills">{site.skills.map((s) => <li>{s}</li>)}</ul>
-      </div>
-    </section>
-
-    <section id="contact" class="container section contact">
-      <h2>Да работим заедно</h2>
-      <a class="email" href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
-      <ul class="links">
-        {site.contact.links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a></li>)}
+      <ul class="grid">
+        {projects.map((p, i) => (
+          <li data-category={p.data.category}>
+            <a class="card" href={`/work/${p.id}/`}>
+              <div class="thumb">
+                <Image src={p.data.cover} alt={`${p.data.title} cover`} widths={[640, 960, 1400]} sizes="(max-width: 760px) 100vw, 50vw" loading={i < 2 ? 'eager' : 'lazy'} />
+              </div>
+              <div class="meta">
+                <div>
+                  <h2>{p.data.title}</h2>
+                  <p>{p.data.tagline}</p>
+                </div>
+                <span class="tag">{p.data.category} · {p.data.year}</span>
+              </div>
+            </a>
+          </li>
+        ))}
       </ul>
     </section>
   </main>
-
-  <footer class="container footer">© {year} {site.name}</footer>
 </Layout>
 
+<script>
+  const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
+  const items = document.querySelectorAll<HTMLElement>('.grid > li');
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      chips.forEach((c) => c.classList.toggle('active', c === chip));
+      const f = chip.dataset.filter;
+      items.forEach((it) => (it.hidden = f !== 'all' && it.dataset.category !== f));
+    }),
+  );
+</script>
+
 <style>
-  .nav { display: flex; justify-content: space-between; align-items: center; padding-block: 1.5rem; gap: 1rem; flex-wrap: wrap; }
-  .logo { font-family: 'Fraunces', serif; font-size: 1.25rem; text-decoration: none; }
-  nav { display: flex; gap: 1.5rem; }
-  nav a { text-decoration: none; color: var(--muted); font-size: .95rem; }
-  nav a:hover { color: var(--text); }
+  .intro { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem); }
+  .intro h1 { font-size: clamp(2.3rem, 5.6vw, 5rem); max-width: 18ch; }
+  .intro p { color: var(--muted); font-size: 1.1rem; margin: 1.5rem 0 0; }
 
-  .hero { padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem); }
-  .eyebrow { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: .9rem; margin: 0 0 1.5rem; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  h1 { font-size: clamp(2.6rem, 7vw, 5rem); max-width: 14ch; }
-  h1 em { font-style: italic; color: var(--accent); }
-  .intro { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); max-width: 46ch; margin: 1.5rem 0 2.25rem; }
-  .cta { display: flex; gap: .75rem; flex-wrap: wrap; }
-  .btn { padding: .8rem 1.4rem; border-radius: 99px; border: 1px solid var(--line); text-decoration: none; font-weight: 500; transition: background .2s, border-color .2s; }
-  .btn:hover { border-color: var(--text); }
-  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+  .chip { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .5rem 1rem; border-radius: 99px; cursor: pointer; }
+  .chip span { color: var(--muted); margin-left: .25rem; font-size: .85em; }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip.active span { color: #9a9a95; }
 
-  .section { padding-block: clamp(3rem, 8vw, 5.5rem); border-top: 1px solid var(--line); }
-  h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 2rem; }
-  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
-
-  .about { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
-  .about p { margin: 0 0 1rem; max-width: 60ch; }
-  .skills { list-style: none; padding: 0; margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
-  .skills li { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .35rem .9rem; font-size: .9rem; }
-  @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
-
-  .contact { text-align: center; }
-  .contact h2 { margin-bottom: 1rem; }
-  .email { font-family: 'Fraunces', serif; font-size: clamp(1.4rem, 4.5vw, 2.4rem); color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 6px; word-break: break-all; }
-  .links { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; }
-  .links a { text-decoration: none; color: var(--muted); }
-  .links a:hover { color: var(--text); }
-
-  .footer { padding-block: 2rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
+  .grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.75rem; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 2rem; } }
+  .card { display: block; text-decoration: none; }
+  .thumb { aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; background: var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .card:hover .thumb img { transform: scale(1.035); }
+  .meta { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; padding: 1rem .25rem 0; }
+  .meta h2 { font-size: 1.3rem; letter-spacing: -0.02em; }
+  .meta p { margin: .3rem 0 0; color: var(--muted); font-size: .95rem; max-width: 46ch; }
+  .tag { flex-shrink: 0; font-size: .8rem; font-weight: 500; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .25rem .7rem; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .thumb img { transition: none; } }
 </style>

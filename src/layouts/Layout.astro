@@ -1,72 +1,93 @@
 ---
 import { site } from '../data/site';
-const title = `${site.name} | ${site.role}`;
+interface Props { title?: string; description?: string; image?: string }
+const { title, description = site.intro, image } = Astro.props;
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
 ---
 <!doctype html>
-<html lang="bg">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={site.intro} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={site.intro} />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={new URL(image, Astro.url)} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap&subset=cyrillic"
-      rel="stylesheet"
-    />
-    <title>{title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>{fullTitle}</title>
   </head>
   <body>
+    <header class="topbar">
+      <div class="wrap bar">
+        <a href="/" class="brand">{site.name}</a>
+        <nav>
+          <a href="/#work">Work</a>
+          <a href="/#about">About</a>
+          <a href={`mailto:${site.email}`} class="pill">Get in touch</a>
+        </nav>
+      </div>
+    </header>
     <slot />
+    <footer class="footer" id="about">
+      <div class="wrap foot">
+        <div>
+          <p class="foot-kicker">{site.role} · {site.location}</p>
+          <h2>Let's build something<br />people actually use.</h2>
+          <a class="foot-mail" href={`mailto:${site.email}`}>{site.email}</a>
+        </div>
+        <ul>
+          {site.links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a></li>)}
+        </ul>
+      </div>
+      <div class="wrap legal">© {new Date().getFullYear()} {site.name}</div>
+    </footer>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --bg: #faf8f5;
-    --surface: #ffffff;
-    --text: #1a1a1a;
-    --muted: #6b6762;
-    --line: #e7e3dd;
-    --accent: #e4572e;
-    --radius: 16px;
-    --max: 1100px;
-    color-scheme: light dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121212;
-      --surface: #1c1c1c;
-      --text: #f2efe9;
-      --muted: #a29d96;
-      --line: #2c2a28;
-      --accent: #ff7a59;
-    }
+    --bg: #f4f4f2;
+    --card: #ffffff;
+    --ink: #0e0e0e;
+    --muted: #6f6f6b;
+    --line: #e2e2de;
+    --accent: #3d5afe;
+    --r: 20px;
+    --wrap: 1440px;
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 17px;
-    line-height: 1.6;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter Tight', system-ui, sans-serif; font-size: 16px; line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 {
-    font-family: 'Fraunces', Georgia, serif;
-    font-weight: 500;
-    line-height: 1.15;
-    margin: 0;
-    letter-spacing: -0.01em;
-  }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
   a { color: inherit; }
-  img { max-width: 100%; display: block; }
-  .container { width: min(100% - 2.5rem, var(--max)); margin-inline: auto; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  img { display: block; max-width: 100%; height: auto; }
+  .wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  .topbar { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { font-weight: 700; text-decoration: none; letter-spacing: -0.02em; font-size: 1.1rem; }
+  .topbar nav { display: flex; align-items: center; gap: 1.5rem; }
+  .topbar nav a { text-decoration: none; font-weight: 500; font-size: .95rem; }
+  .topbar nav a:not(.pill):hover { color: var(--muted); }
+  .pill { background: var(--ink); color: var(--bg) !important; padding: .5rem 1rem; border-radius: 99px; }
+  .pill:hover { background: var(--accent); }
+  @media (max-width: 560px) { .topbar nav a:not(.pill) { display: none; } }
+
+  .footer { background: var(--ink); color: #f4f4f2; margin-top: 6rem; padding-top: 5rem; }
+  .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; padding-bottom: 4rem; }
+  .foot-kicker { color: #9a9a95; margin: 0 0 1rem; }
+  .footer h2 { font-size: clamp(2.2rem, 5vw, 4rem); }
+  .foot-mail { display: inline-block; margin-top: 2rem; font-size: clamp(1.2rem, 2.4vw, 1.75rem); text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .footer ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 1.5rem; }
+  .footer ul a { text-decoration: none; color: #c9c9c4; }
+  .footer ul a:hover { color: #fff; }
+  .legal { border-top: 1px solid #2a2a2a; padding-block: 1.5rem; color: #8a8a85; font-size: .85rem; }
 </style>

@@ -1,0 +1,202 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: all[(i + 1) % all.length] },
+  }));
+}
+interface Props { project: CollectionEntry<'projects'>; next: CollectionEntry<'projects'> }
+const { project, next } = Astro.props;
+const d = project.data;
+const host = d.website ? new URL(d.website).host.replace(/^www\./, '') : '';
+const story = [
+  ['Challenge', d.challenge],
+  ['Approach', d.approach],
+  ['Outcome', d.outcome],
+].filter(([, t]) => t);
+const [leadMockup, ...restMockups] = d.mockups;
+---
+<Layout title={d.title} description={d.tagline} image={d.cover.src}>
+  <main>
+    <section class="wrap head">
+      <a href="/#work" class="back">← All work</a>
+      <div class="head-grid">
+        <div>
+          <p class="kicker">{d.category} · {d.year}</p>
+          <h1>{d.title}</h1>
+          <p class="tagline">{d.tagline}</p>
+        </div>
+        <dl class="facts">
+          <div><dt>Client</dt><dd>{d.client}</dd></div>
+          {d.industry && <div><dt>Industry</dt><dd>{d.industry}</dd></div>}
+          {d.location && <div><dt>Location</dt><dd>{d.location}</dd></div>}
+          {d.tools.length > 0 && <div><dt>Built with</dt><dd>{d.tools.join(', ')}</dd></div>}
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="hero">
+        <Image src={d.cover} alt={`${d.title} hero`} widths={[960, 1600, 2400]} sizes="(max-width: 1440px) 100vw, 1440px" loading="eager" fetchpriority="high" />
+      </div>
+    </section>
+
+    {d.results.length > 0 && (
+      <section class="wrap results">
+        {d.results.map((r) => <div><strong>{r.value}</strong><span>{r.label}</span></div>)}
+      </section>
+    )}
+
+    <section class="wrap story">
+      <div class="overview">
+        <h2>Overview</h2>
+        {d.overview && <p class="lead">{d.overview}</p>}
+        {d.services.length > 0 && <ul class="services">{d.services.map((s) => <li>{s}</li>)}</ul>}
+      </div>
+      {story.length > 0 && (
+        <div class="cols">
+          {story.map(([h, t]) => <div><h3>{h}</h3><p>{t}</p></div>)}
+        </div>
+      )}
+    </section>
+
+    {leadMockup && (
+      <section class="wrap gallery">
+        <div class="shot wide"><Image src={leadMockup} alt={`${d.title} showcase`} widths={[960, 1600, 2400]} sizes="100vw" /></div>
+        <div class="pair">
+          {restMockups.map((m, i) => <div class="shot"><Image src={m} alt={`${d.title} showcase ${i + 2}`} widths={[640, 1000, 1400]} sizes="(max-width: 760px) 100vw, 50vw" /></div>)}
+        </div>
+      </section>
+    )}
+
+    {d.quote && (
+      <section class="wrap quote">
+        <blockquote>
+          <p>“{d.quote.text}”</p>
+          <footer><strong>{d.quote.author}</strong> · {d.quote.role}</footer>
+        </blockquote>
+      </section>
+    )}
+
+    {(d.desktop.length > 0 || d.mobile.length > 0) && (
+      <section class="wrap screens">
+        <h2>Screens</h2>
+        {d.desktop.map((s, i) => (
+          <figure class="browser">
+            <div class="chrome"><span></span><span></span><span></span>{host && <em>{host}</em>}</div>
+            <Image src={s} alt={`${d.title} desktop screen ${i + 1}`} widths={[960, 1600, 2400]} sizes="(max-width: 1440px) 100vw, 1440px" />
+          </figure>
+        ))}
+        {d.mobile.length > 0 && (
+          <div class="phones">
+            {d.mobile.map((s, i) => (
+              <figure class="phone"><Image src={s} alt={`${d.title} mobile screen ${i + 1}`} widths={[390, 780]} sizes="(max-width: 760px) 80vw, 360px" /></figure>
+            ))}
+          </div>
+        )}
+      </section>
+    )}
+
+    <section class="wrap next">
+      <a href={`/work/${next.id}/`} class="next-card">
+        <div>
+          <span>Next project</span>
+          <h2>{next.data.title} →</h2>
+          <p>{next.data.tagline}</p>
+        </div>
+        <div class="next-img"><Image src={next.data.cover} alt="" widths={[640, 960]} sizes="(max-width: 760px) 100vw, 40vw" /></div>
+      </a>
+    </section>
+  </main>
+
+  {(d.website || d.appStore || d.googlePlay) && (
+    <div class="cta" role="complementary" aria-label="Project links">
+      <span class="cta-name">{d.title}</span>
+      {d.appStore && <a class="cta-btn store" href={d.appStore} target="_blank" rel="noopener"> App Store</a>}
+      {d.googlePlay && <a class="cta-btn store" href={d.googlePlay} target="_blank" rel="noopener">▶ Google Play</a>}
+      {d.website && <a class="cta-btn" href={d.website} target="_blank" rel="noopener">Visit site ↗</a>}
+    </div>
+  )}
+</Layout>
+
+<style>
+  .head { padding-top: 2rem; }
+  .back { text-decoration: none; color: var(--muted); font-weight: 500; font-size: .95rem; }
+  .back:hover { color: var(--ink); }
+  .head-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 3rem; align-items: end; padding: clamp(2rem, 6vw, 4.5rem) 0 2.5rem; }
+  @media (max-width: 860px) { .head-grid { grid-template-columns: 1fr; gap: 2rem; } }
+  .kicker { color: var(--muted); font-weight: 500; margin: 0 0 1rem; }
+  h1 { font-size: clamp(3rem, 9vw, 7.5rem); letter-spacing: -0.045em; }
+  .tagline { font-size: clamp(1.1rem, 2vw, 1.4rem); color: var(--muted); max-width: 34ch; margin: 1.25rem 0 0; line-height: 1.35; }
+  .facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1.5rem; }
+  .facts dt { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+  .facts dd { margin: .2rem 0 0; font-weight: 500; }
+
+  .hero { border-radius: var(--r); overflow: hidden; background: var(--line); }
+  .hero img { width: 100%; }
+
+  .results { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-top: 1.75rem; }
+  .results div { background: var(--card); padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: .4rem; }
+  .results strong { font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -0.03em; font-weight: 600; line-height: 1.1; }
+  .results span { color: var(--muted); font-size: .92rem; }
+  @media (max-width: 860px) { .results { grid-template-columns: 1fr 1fr; } }
+
+  .story { padding-block: clamp(4rem, 9vw, 7rem); }
+  .overview { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+  .overview h2 { font-size: 1rem; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .lead { font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.25; letter-spacing: -0.02em; margin: 0; font-weight: 500; }
+  .services { grid-column: 2; list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+  .services li { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .35rem .85rem; font-size: .9rem; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 4.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+  .cols h3 { font-size: 1.1rem; margin-bottom: .75rem; letter-spacing: -0.01em; }
+  .cols p { margin: 0; color: #3b3b38; }
+  @media (max-width: 860px) {
+    .overview, .cols { grid-template-columns: 1fr; }
+    .services { grid-column: 1; }
+  }
+
+  .gallery { display: grid; gap: 1.5rem; }
+  .pair { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  .pair:has(> :last-child:nth-child(odd)) > :last-child { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+  .shot { border-radius: var(--r); overflow: hidden; background: var(--line); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; }
+
+  .quote { padding-block: clamp(4rem, 9vw, 7rem); }
+  blockquote { margin: 0 auto; max-width: 900px; text-align: center; }
+  blockquote p { font-size: clamp(1.4rem, 3vw, 2.2rem); line-height: 1.3; letter-spacing: -0.02em; font-weight: 500; margin: 0 0 1.5rem; }
+  blockquote footer { color: var(--muted); }
+  blockquote footer strong { color: var(--ink); }
+
+  .screens h2 { font-size: clamp(1.8rem, 4vw, 3rem); margin-bottom: 2rem; }
+  .browser { margin: 0 0 1.75rem; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--card); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .18); }
+  .chrome { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--line); background: #fafaf9; }
+  .chrome span { width: 11px; height: 11px; border-radius: 50%; background: #dcdcd8; }
+  .chrome em { font-style: normal; font-size: .78rem; color: var(--muted); margin: 0 auto; background: var(--bg); padding: .2rem 1.5rem; border-radius: 6px; transform: translateX(-20px); }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 3vw, 3rem); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(1.5rem, 5vw, 4.5rem); margin-top: 1rem; }
+  @media (max-width: 760px) { .phones { grid-template-columns: 1fr; padding: 2rem 12%; } }
+  .phone { margin: 0; border-radius: 34px; overflow: hidden; border: 8px solid var(--ink); background: var(--ink); box-shadow: 0 30px 50px -25px rgb(0 0 0 / .35); }
+
+  .next { margin-top: clamp(4rem, 9vw, 7rem); }
+  .next-card { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.5rem; text-decoration: none; }
+  .next-card span { color: var(--muted); font-weight: 500; }
+  .next-card h2 { font-size: clamp(2rem, 5vw, 3.5rem); margin: .5rem 0; }
+  .next-card p { color: var(--muted); margin: 0; max-width: 40ch; }
+  .next-img { border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 10; }
+  .next-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .next-card:hover .next-img img { transform: scale(1.04); }
+  @media (max-width: 760px) { .next-card { grid-template-columns: 1fr; } }
+
+  .cta { position: fixed; z-index: 50; left: 50%; bottom: 1.25rem; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; padding: .4rem .4rem .4rem 1.1rem; background: var(--ink); color: #fff; border-radius: 99px; box-shadow: 0 16px 40px -10px rgb(0 0 0 / .45); max-width: calc(100% - 2rem); }
+  .cta-name { font-weight: 600; margin-right: .6rem; white-space: nowrap; }
+  .cta-btn { background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; padding: .6rem 1.1rem; border-radius: 99px; white-space: nowrap; font-size: .95rem; transition: background .2s; }
+  .cta-btn:hover { background: #dfe4ff; }
+  .cta-btn.store { background: #262626; color: #fff; }
+  .cta-btn.store:hover { background: #3a3a3a; }
+  @media (max-width: 480px) { .cta-name { display: none; } .cta { padding-left: .4rem; } }
+</style>
