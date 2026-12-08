@@ -12,6 +12,6 @@ tools: [Shopify]
 website: https://lipche.com/
 cover: ./cover.jpg
 overview: lipchè is the brand of Dr. Vanya Lipcheva, a periodontist who created ORA°SHIELD to rebuild the good bacteria in the mouth and gut. The store explains the science simply and makes it easy to start.
-desktop: [./desktop-1.jpg, ./desktop-3.jpg]
+desktop: [./desktop-3.jpg]
 mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
 ---
