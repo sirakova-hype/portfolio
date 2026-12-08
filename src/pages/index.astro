@@ -1,0 +1,93 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { site, projects } from '../data/site';
+const year = new Date().getFullYear();
+---
+<Layout>
+  <header class="nav container">
+    <a href="#" class="logo">{site.name}</a>
+    <nav>
+      <a href="#projects">Проекти</a>
+      <a href="#about">За мен</a>
+      <a href="#contact">Контакти</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <p class="eyebrow"><span class="dot"></span>{site.role} · {site.location}</p>
+      <h1>Здравей, аз съм <em>{site.name}</em>.</h1>
+      <p class="intro">{site.intro}</p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">Виж проектите</a>
+        <a class="btn" href={`mailto:${site.contact.email}`}>Пиши ми</a>
+      </div>
+    </section>
+
+    <section id="projects" class="container section">
+      <h2>Избрани проекти</h2>
+      <div class="grid">
+        {projects.map((p, i) => <ProjectCard {...p} index={i} />)}
+      </div>
+    </section>
+
+    <section id="about" class="container section about">
+      <h2>За мен</h2>
+      <div>
+        {site.about.map((para) => <p>{para}</p>)}
+        <ul class="skills">{site.skills.map((s) => <li>{s}</li>)}</ul>
+      </div>
+    </section>
+
+    <section id="contact" class="container section contact">
+      <h2>Да работим заедно</h2>
+      <a class="email" href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+      <ul class="links">
+        {site.contact.links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a></li>)}
+      </ul>
+    </section>
+  </main>
+
+  <footer class="container footer">© {year} {site.name}</footer>
+</Layout>
+
+<style>
+  .nav { display: flex; justify-content: space-between; align-items: center; padding-block: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+  .logo { font-family: 'Fraunces', serif; font-size: 1.25rem; text-decoration: none; }
+  nav { display: flex; gap: 1.5rem; }
+  nav a { text-decoration: none; color: var(--muted); font-size: .95rem; }
+  nav a:hover { color: var(--text); }
+
+  .hero { padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem); }
+  .eyebrow { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: .9rem; margin: 0 0 1.5rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  h1 { font-size: clamp(2.6rem, 7vw, 5rem); max-width: 14ch; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .intro { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); max-width: 46ch; margin: 1.5rem 0 2.25rem; }
+  .cta { display: flex; gap: .75rem; flex-wrap: wrap; }
+  .btn { padding: .8rem 1.4rem; border-radius: 99px; border: 1px solid var(--line); text-decoration: none; font-weight: 500; transition: background .2s, border-color .2s; }
+  .btn:hover { border-color: var(--text); }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+
+  .section { padding-block: clamp(3rem, 8vw, 5.5rem); border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 2rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  .about { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+  .about p { margin: 0 0 1rem; max-width: 60ch; }
+  .skills { list-style: none; padding: 0; margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+  .skills li { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .35rem .9rem; font-size: .9rem; }
+  @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
+
+  .contact { text-align: center; }
+  .contact h2 { margin-bottom: 1rem; }
+  .email { font-family: 'Fraunces', serif; font-size: clamp(1.4rem, 4.5vw, 2.4rem); color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 6px; word-break: break-all; }
+  .links { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; }
+  .links a { text-decoration: none; color: var(--muted); }
+  .links a:hover { color: var(--text); }
+
+  .footer { padding-block: 2rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
+</style>

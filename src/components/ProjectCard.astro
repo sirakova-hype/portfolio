@@ -1,0 +1,50 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  tags: string[];
+  url: string;
+  image: string;
+  index: number;
+}
+const { title, description, tags, url, image, index } = Astro.props;
+const hues = [18, 200, 140, 280, 45, 330];
+const hue = hues[index % hues.length];
+const Tag = url ? 'a' : 'article';
+---
+<Tag class="card" href={url || undefined} target={url ? '_blank' : undefined} rel={url ? 'noopener' : undefined}>
+  <div class="media" style={`--h:${hue}`}>
+    {image ? <img src={image} alt={title} loading="lazy" /> : <span>{String(index + 1).padStart(2, '0')}</span>}
+  </div>
+  <div class="body">
+    <h3>{title}{url && <span class="arrow" aria-hidden="true"> ↗</span>}</h3>
+    <p>{description}</p>
+    <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>
+  </div>
+</Tag>
+
+<style>
+  .card {
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    text-decoration: none;
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  a.card:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgb(0 0 0 / .08); }
+  .media {
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(135deg, hsl(var(--h) 70% 72%), hsl(calc(var(--h) + 40) 65% 55%));
+    display: grid; place-items: center;
+  }
+  .media img { width: 100%; height: 100%; object-fit: cover; }
+  .media span { font-family: 'Fraunces', serif; font-size: 3.5rem; color: rgb(255 255 255 / .85); }
+  .body { padding: 1.25rem 1.4rem 1.5rem; }
+  h3 { font-size: 1.35rem; }
+  .arrow { color: var(--accent); }
+  p { color: var(--muted); margin: .5rem 0 1rem; font-size: .95rem; }
+  .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tags li { font-size: .78rem; border: 1px solid var(--line); border-radius: 99px; padding: .15rem .65rem; color: var(--muted); }
+</style>
