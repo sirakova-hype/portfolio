@@ -25,7 +25,11 @@ quote:
   text: "The first time I saw the new design, I thought — that's it. That's BuddyGuard. The previous version felt like a tool. This one feels like a product. Like something we can grow."
   author: Kostadin Mihaylov
   role: Co-founder & COO, BuddyGuard
-mockups: [./mockup-3.jpg, ./mockup-1.jpg, ./mockup-2.jpg, ./mockup-4.jpg, ./mockup-5.jpg]
-desktop: [./desktop-1.jpg, ./desktop-2.jpg, ./desktop-3.jpg]
-mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
+gallery:
+  - items:
+      - { image: ./1.jpg }
+      - { image: ./2.jpg, video: /videos/buddyguard/2.mp4 }
+      - { image: ./3.jpg, video: /videos/buddyguard/3.mp4 }
+      - { image: ./4.jpg }
+      - { image: ./5.jpg }
 ---

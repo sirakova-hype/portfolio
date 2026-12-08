@@ -23,7 +23,36 @@ quote:
   text: "After two months of working with the new website I have realised that we have now full control on how to publish and promote our content onsite."
   author: Milen Yankulov
   role: Marketing Manager, Ontotext
-mockups: [./mockup-1.jpg, ./mockup-2.jpg, ./mockup-3.jpg, ./mockup-4.jpg]
-desktop: [./desktop-1.jpg, ./desktop-2.jpg, ./desktop-3.jpg]
-mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
+gallery:
+  - title: Before and after
+    items:
+      - { image: ./before-after.jpg }
+  - title: Strategy / GDD
+    text: From the research came goals tied to the business, personas for the people who actually use the site, and a journey map from first visit to a next step. Those three artifacts fixed the structure before any page was designed.
+    items:
+      - { image: ./gdd-goals.jpg }
+      - { image: ./gdd-personas.jpg }
+      - { image: ./gdd-journey-map.jpg }
+  - title: Website design
+    text: The interface had to carry a technical product without looking like a white paper. Navigation is simpler, and type, color and a set of custom illustrations give GraphDB a visual language. AI search and recommendations sit on that structure.
+    columns: 2
+    items:
+      - { image: ./ui-1.jpg }
+      - { image: ./ui-2.jpg }
+      - { image: ./ui-3.jpg }
+      - { image: ./ui-4.jpg }
+      - { image: ./ui-5.jpg }
+      - { image: ./ui-6.jpg }
+      - { image: ./ui-7.jpg }
+      - { image: ./ui-8.jpg }
+  - title: The system behind the pages
+    text: Wireframes locked the structure. Color, typography and illustration are what let that structure extend past a single page.
+    columns: 2
+    items:
+      - { image: ./wireframes.jpg }
+      - { image: ./typography.jpg }
+      - { image: ./colors.jpg }
+      - { image: ./illustrations.jpg }
+      - { image: ./illustrations-1.jpg }
+      - { image: ./illustrations-2.jpg }
 ---

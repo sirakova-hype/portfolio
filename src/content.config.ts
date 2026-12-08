@@ -25,7 +25,16 @@ const projects = defineCollection({
       approach: z.string().optional(),
       outcome: z.string().optional(),
       quote: z.object({ text: z.string(), author: z.string(), role: z.string() }).optional(),
-      mockups: z.array(image()).default([]),
+      gallery: z
+        .array(
+          z.object({
+            title: z.string().optional(),
+            text: z.string().optional(),
+            columns: z.number().optional(),
+            items: z.array(z.object({ image: image(), video: z.string().optional(), alt: z.string().optional() })),
+          }),
+        )
+        .default([]),
       desktop: z.array(image()).default([]),
       mobile: z.array(image()).default([]),
     }),

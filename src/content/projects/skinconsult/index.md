@@ -24,7 +24,11 @@ quote:
   text: "They took the time to understand our needs and created a website that is very visually appealing and user-friendly. The website has already made a positive impact on our business and the customers love it!"
   author: Simona Davidovska
   role: Co-founder & CEO, Skin Consult
-mockups: [./mockup-3.jpg, ./mockup-1.jpg, ./mockup-2.jpg, ./mockup-4.jpg, ./mockup-5.jpg]
-desktop: [./desktop-1.jpg, ./desktop-2.jpg, ./desktop-3.jpg]
-mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
+gallery:
+  - items:
+      - { image: ./1.jpg, video: /videos/skinconsult/1.mp4 }
+      - { image: ./2.jpg }
+      - { image: ./3.jpg, video: /videos/skinconsult/3.mp4 }
+      - { image: ./4.jpg }
+      - { image: ./5.jpg }
 ---
