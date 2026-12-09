@@ -2,7 +2,7 @@
 title: ONDO
 tagline: Smart irrigation platform for precise control and farm efficiency.
 category: Website
-order: 4
+order: 5
 client: ONDO
 industry: Agri-tech
 location: Bulgaria

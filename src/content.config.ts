@@ -9,6 +9,7 @@ const projects = defineCollection({
       tagline: z.string(),
       category: z.enum(['Website', 'Product', 'Branding']),
       order: z.number().default(99),
+      status: z.string().optional(),
       client: z.string(),
       industry: z.string().optional(),
       location: z.string().optional(),
@@ -32,7 +33,7 @@ const projects = defineCollection({
             title: z.string().optional(),
             text: z.string().optional(),
             columns: z.number().optional(),
-            items: z.array(z.object({ image: image(), video: z.string().optional(), alt: z.string().optional() })),
+            items: z.array(z.object({ image: image(), video: z.string().optional(), alt: z.string().optional(), wide: z.boolean().optional() })),
           }),
         )
         .default([]),

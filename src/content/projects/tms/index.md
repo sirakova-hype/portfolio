@@ -2,7 +2,7 @@
 title: TMS
 tagline: A full-service marketing agency in Sofia — "We map your way to the right audience."
 category: Website
-order: 9
+order: 10
 client: TMS
 industry: Marketing & media agency
 location: Sofia, Bulgaria

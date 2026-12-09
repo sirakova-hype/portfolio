@@ -34,7 +34,10 @@ const categories = [...new Set(projects.map((p) => p.data.category))];
                   <h2>{p.data.title}</h2>
                   <p>{p.data.tagline}</p>
                 </div>
-                <span class="tag">{p.data.category} · {p.data.year}</span>
+                <span class="tags">
+                  {p.data.status && <span class="tag status">{p.data.status}</span>}
+                  <span class="tag">{p.data.category} · {p.data.year}</span>
+                </span>
               </div>
             </a>
           </li>
@@ -76,6 +79,8 @@ const categories = [...new Set(projects.map((p) => p.data.category))];
   .meta { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; padding: 1rem .25rem 0; }
   .meta h2 { font-size: 1.3rem; letter-spacing: -0.02em; }
   .meta p { margin: .3rem 0 0; color: var(--muted); font-size: .95rem; max-width: 46ch; }
+  .tags { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; flex-shrink: 0; }
+  .tag.status { background: #e8f8ee; border-color: #bfe8cf; color: #13703a; }
   .tag { flex-shrink: 0; font-size: .8rem; font-weight: 500; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .25rem .7rem; white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .thumb img { transition: none; } }
 </style>
