@@ -2,7 +2,7 @@
 title: lipchè
 tagline: An e-commerce home for ORA°SHIELD — an oral probiotic formulated by a periodontist.
 category: Website
-order: 8
+order: 9
 client: lipchè
 industry: Health / E-commerce
 location: Bulgaria
