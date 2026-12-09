@@ -2,7 +2,7 @@
 title: HYPE
 tagline: The agency's own site — senior execution for product, brand, websites, marketing and automation.
 category: Website
-order: 6
+order: 8
 client: HYPE Agency
 industry: Digital agency
 location: Sofia, Bulgaria

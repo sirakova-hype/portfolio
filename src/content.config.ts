@@ -19,6 +19,7 @@ const projects = defineCollection({
       appStore: z.string().optional(),
       googlePlay: z.string().optional(),
       cover: image(),
+      coverVideo: z.string().optional(),
       results: z.array(z.object({ value: z.string(), label: z.string() })).default([]),
       overview: z.string().optional(),
       challenge: z.string().optional(),

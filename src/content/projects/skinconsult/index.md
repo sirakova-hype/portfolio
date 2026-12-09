@@ -2,7 +2,7 @@
 title: Skin Consult
 tagline: A dermatology centre in Sofia, where every procedure has a page, a price and a way to book it.
 category: Website
-order: 3
+order: 5
 client: Skin Consult
 industry: Healthcare / Dermatology
 location: Sofia, Bulgaria
