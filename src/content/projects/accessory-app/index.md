@@ -17,15 +17,9 @@ results:
   - { value: "2", label: Surfaces — phone and in-car display }
 overview: The client makes plug-in accessories that add new features to electric cars — an ambient light strip, physical buttons, a control knob, stalks, a second driver display and a hub that unlocks hidden car functions. All of them are set up and controlled from one companion app. The app had grown device by device, and it showed. We started with a discovery audit of the existing product and redesigned it end to end.
 challenge: Every new device had added its own screens and patterns. The home screen tried to be a status dashboard and an action hub at once, with four visual layers competing equally. Helper text, colour pickers and toggles behaved differently from screen to screen, and important states — an update, a disconnected device, a locked feature — were easy to miss.
-approach: We audited every key screen and flow and wrote down what to keep, fix and rethink. The redesign is an evolution, not a reinvention. A clear home screen separates live stats from quick actions. A devices tab shows every accessory with its status. Each feature follows one pattern — a short explainer video, then the settings — and alerts, empty states and errors share one system.
+approach: We began with a UX audit of the live app to agree with the client on what to keep, fix and rethink. The redesign is an evolution, not a reinvention. A clear home screen separates live stats from quick actions. A devices tab shows every accessory with its status. Each feature follows one pattern — a short explainer video, then the settings — and alerts, empty states and errors share one system.
 outcome: A complete redesign — onboarding and account migration, home, devices, 25+ feature screens, light effects, stats, profiles, updates, payments and alerts — plus a refreshed in-car display and a new design system. It is ready for development.
 gallery:
-  - title: Discovery audit
-    text: Before designing anything, we reviewed the live app screen by screen. Each finding was numbered, explained and marked as a fix or an idea, so the client could see where the redesign was going and why.
-    columns: 2
-    items:
-      - { image: ./audit_home.jpg, alt: "Audit of the old home screen with numbered findings" }
-      - { image: ./audit_cmd.jpg, alt: "Audit of an old feature screen with numbered findings" }
   - title: Home, before and after
     text: The old home screen (left) mixed stats, actions and device links in one list. The new one leads with speed and drive mode, separates stats from quick actions, flags updates where they matter and changes when the car is parked.
     items:

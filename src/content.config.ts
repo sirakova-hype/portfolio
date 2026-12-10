@@ -39,6 +39,9 @@ const projects = defineCollection({
         .default([]),
       desktop: z.array(image()).default([]),
       mobile: z.array(image()).default([]),
+      // Optional branded stage behind the phones: a CSS background and up to two line illustrations (bottom-left, top-right).
+      mobileBg: z.string().optional(),
+      mobileArt: z.array(image()).max(2).default([]),
     }),
 });
 

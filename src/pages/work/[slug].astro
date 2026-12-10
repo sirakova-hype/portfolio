@@ -136,7 +136,8 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
           </figure>
         ))}
         {d.mobile.length > 0 && (
-          <div class="phones">
+          <div class:list={['phones', { stage: d.mobileBg }]} style={d.mobileBg ? `--stage-bg: ${d.mobileBg}` : undefined}>
+            {d.mobileArt.map((a, i) => <img class={`art art-${i + 1}`} src={a.src} alt="" aria-hidden="true" loading="lazy" />)}
             {d.mobile.map((s, i) => (
               <figure class="phone"><Image src={s} alt={`${d.title} mobile screen ${i + 1}`} widths={[390, 780]} sizes="(max-width: 760px) 80vw, 360px" /></figure>
             ))}
@@ -229,6 +230,23 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
   .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 3vw, 3rem); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(1.5rem, 5vw, 4.5rem); margin-top: 1rem; }
   @media (max-width: 760px) { .phones { grid-template-columns: 1fr; padding: 2rem 12%; } }
   .phone { margin: 0; border-radius: 34px; overflow: hidden; border: 8px solid var(--ink); background: var(--ink); box-shadow: 0 30px 50px -25px rgb(0 0 0 / .35); }
+
+  /* Branded stage: project background, staggered phones, line illustrations peeking in from the corners */
+  .phones.stage { position: relative; overflow: hidden; isolation: isolate; background: var(--stage-bg); border-color: transparent; padding-block: clamp(3rem, 8vw, 6.5rem); align-items: center; }
+  .stage .phone { position: relative; z-index: 1; border-radius: clamp(26px, 3vw, 44px); box-shadow: 0 50px 80px -30px rgb(40 30 80 / .45), 0 0 0 1px rgb(255 255 255 / .25) inset; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .stage .phone:nth-of-type(1) { transform: translateY(5%) rotate(-3deg); }
+  .stage .phone:nth-of-type(2) { transform: translateY(-5%) scale(1.04); z-index: 2; }
+  .stage .phone:nth-of-type(3) { transform: translateY(5%) rotate(3deg); }
+  .stage:hover .phone:nth-of-type(1) { transform: translateY(2%) rotate(-1.5deg); }
+  .stage:hover .phone:nth-of-type(3) { transform: translateY(2%) rotate(1.5deg); }
+  .stage .art { position: absolute; z-index: 0; pointer-events: none; height: auto; opacity: .85; }
+  .stage .art-1 { width: 24%; left: -3%; bottom: -6%; }
+  .stage .art-2 { width: 22%; right: -2%; top: -5%; }
+  @media (max-width: 760px) {
+    .stage .phone:nth-of-type(n) { transform: none; }
+    .stage .art-1 { width: 45%; } .stage .art-2 { width: 40%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stage .phone { transition: none; } }
 
   .next { margin-top: clamp(4rem, 9vw, 7rem); }
   .next-card { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.5rem; text-decoration: none; }
