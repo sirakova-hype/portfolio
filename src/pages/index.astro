@@ -8,8 +8,8 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 const categories = [...new Set(projects.map((p) => p.data.category))];
 const pad = (n: number) => String(n).padStart(2, '0');
 const headline = "We all skim. I'll spare you the fluff.";
-// Words marked with * are the "fluff" the intro selects and deletes, leaving "I'm a UX designer."
-const iam = "I'm a *passionate, *detail-oriented, *user-centric UX designer *who *loves *crafting *seamless, *delightful *experiences ."
+// Words marked with * are the "fluff" the intro selects and deletes, leaving "UX designer".
+const iam = "*I'm *a *passionate, *detail-oriented, *user-centric UX designer *who *loves *crafting *seamless, *delightful *experiences *."
   .split(' ')
   .map((t) => ({ fluff: t.startsWith('*'), text: t.replace(/^\*/, '') }));
 const notRather: [string, string][] = [
@@ -34,15 +34,13 @@ const notRather: [string, string][] = [
       })();
     </script>
     <section class="intro wrap">
-      <p class="eyebrow">Mihaela Sirakova · Designer</p>
       <p class="iam" id="iam">{iam.map((t) => <span class:list={['w', { f: t.fluff, dot: t.text === '.' }]}>{t.text}</span>)}</p>
       <h1 class="hl" id="hl" aria-label={headline}>
         {headline.split(' ').map((word, i, words) => (
           <Fragment><span class="wd" aria-hidden="true">{[...word].map((ch) => <span class="c">{ch}</span>)}</span>{i < words.length - 1 && ' '}</Fragment>
         ))}
       </h1>
-      <p class="sub">I could tell you that I'm a passionate UX designer with attention to detail, but adjectives are cheap. I'd rather let my work speak for me.</p>
-      <p class="aside">You've probably read enough designer introductions today.</p>
+      <p class="sub">You've probably read enough designer introductions today. I'd rather let my work speak for me.</p>
       <table class="contrast">
         <thead><tr><th scope="col">Not</th><th scope="col">Rather</th></tr></thead>
         <tbody>
@@ -246,7 +244,7 @@ const notRather: [string, string][] = [
 </script>
 
 <script>
-  // Intro: the fluff gets selected and deleted like in a text editor, then the headline is typed out.
+  // Intro: the fluff gets selected and deleted like in a text editor, leaving "UX designer".
   // Then: the headline letters "puff up" under the cursor, and a thin line crosses out the "Not" column as you scroll.
   const root = document.documentElement;
   const intro = document.querySelector<HTMLElement>('.intro')!;
@@ -343,7 +341,6 @@ const notRather: [string, string][] = [
     root.classList.remove('intro-play');
     caret.remove();
     fluff.forEach((f) => f.classList.remove('sel', 'gone', 'm'));
-    letters.forEach((c) => c.classList.remove('on'));
     removeEventListener('wheel', finish);
     removeEventListener('touchmove', finish);
     removeEventListener('keydown', finish);
@@ -361,23 +358,16 @@ const notRather: [string, string][] = [
     fluff.forEach((f) => f.style.setProperty('--w', `${f.offsetWidth}px`));
     fluff.forEach((f) => f.classList.add('m'));
     iam.append(caret);
-    await wait(700);
+    await wait(1800); // give people time to read the fluffy version first
     for (const f of fluff) {
       if (done) return;
       f.classList.add('sel');
-      await wait(200);
+      await wait(380);
       if (done) return;
       f.classList.add('gone');
-      await wait(120);
+      await wait(220);
     }
-    await wait(450);
-    for (const c of letters) {
-      if (done) return;
-      c.classList.add('on');
-      c.after(caret);
-      await wait(c.textContent === '.' ? 280 : 34 + Math.random() * 40);
-    }
-    await wait(900);
+    await wait(1200);
     finish();
   }
 
@@ -392,7 +382,6 @@ const notRather: [string, string][] = [
     addEventListener('scroll', forget, { passive: true });
     addEventListener('resize', forget);
     intro.addEventListener('pointermove', (e) => {
-      if (!done) return;
       if (!rects) rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height]; });
       letters.forEach((c, i) => {
         const [x, y, h] = rects![i];
@@ -409,19 +398,17 @@ const notRather: [string, string][] = [
   @property --k { syntax: '<number>'; inherits: false; initial-value: 0; }
   .intro { position: relative; padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem); }
 
-  /* Intro: "I'm a <fluff> UX designer." Without JS or with reduced motion the fluff is simply not shown. */
-  .iam { margin: 0 0 1rem; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
+  /* Intro: "<fluff> UX designer <fluff>". Without JS or with reduced motion the fluff is simply not shown. */
+  .iam { margin: 0 0 1.5rem; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
   .iam .w { display: inline-block; margin-right: .26em; white-space: nowrap; vertical-align: bottom; }
   .iam .dot { margin-left: -.26em; }
   .iam .f { display: none; }
   :global(.intro-play) .iam .f { display: inline-block; }
-  .iam .f.m { width: calc(var(--w) * (1 - var(--k))); margin-right: calc(.26em * (1 - var(--k))); opacity: calc(1 - var(--k)); filter: blur(calc(var(--k) * 6px)); overflow: hidden; transition: --k .55s cubic-bezier(.6,0,.2,1); }
+  .iam .f.m { width: calc(var(--w) * (1 - var(--k))); margin-right: calc(.26em * (1 - var(--k))); opacity: calc(1 - var(--k)); filter: blur(calc(var(--k) * 6px)); overflow: hidden; transition: --k .8s cubic-bezier(.6,0,.2,1); }
   .iam .f.gone { --k: 1; }
   .iam .f.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); }
   .hl .wd { display: inline-block; white-space: nowrap; }
   .hl .c { display: inline-block; transition: transform .18s, font-weight .18s; }
-  :global(.intro-play) .hl .c { visibility: hidden; }
-  :global(.intro-play) .hl .c.on { visibility: visible; }
   :global(.type-caret) { display: inline-block; position: relative; width: 0; }
   :global(.type-caret)::after { content: ''; position: absolute; left: 2px; bottom: -.18em; width: 2px; height: 1.05em; background: var(--accent); animation: caret 1s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
@@ -438,10 +425,8 @@ const notRather: [string, string][] = [
   .cta:hover { background: var(--accent); }
   .cta span { transition: transform .25s; }
   .cta:hover span { transform: translateX(4px); }
-  .eyebrow { margin: 0 0 1.5rem; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   .intro h1 { font-size: clamp(2.3rem, 5.6vw, 5rem); max-width: 20ch; }
-  .sub { color: var(--muted); font-size: clamp(1.15rem, 1.8vw, 1.4rem); margin: 1.5rem 0 0; max-width: 46ch; }
-  .aside { margin: 3rem 0 1rem; font-size: .95rem; color: var(--muted); }
+  .sub { color: var(--muted); font-size: clamp(1.15rem, 1.8vw, 1.4rem); margin: 1.5rem 0 3rem; max-width: 46ch; }
   .contrast { width: 100%; max-width: 52rem; border-collapse: collapse; font-size: clamp(1rem, 1.3vw, 1.1rem); }
   .contrast th { text-align: left; font-weight: 600; padding: 0 1.5rem .75rem 0; border-bottom: 1px solid var(--ink); }
   .contrast td { padding: .9rem 1.5rem .9rem 0; border-bottom: 1px solid var(--line); vertical-align: top; width: 50%; }
