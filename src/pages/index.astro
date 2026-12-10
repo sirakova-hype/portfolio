@@ -6,63 +6,447 @@ import { site } from '../data/site';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 const categories = [...new Set(projects.map((p) => p.data.category))];
+const pad = (n: number) => String(n).padStart(2, '0');
+const headline = "We all skim. I'll spare you the fluff.";
+// Words marked with * are the "fluff" the intro selects and deletes, leaving "I'm a UX designer."
+const iam = "I'm a *passionate, *detail-oriented, *user-centric UX designer *who *loves *crafting *seamless, *delightful *experiences ."
+  .split(' ')
+  .map((t) => ({ fluff: t.startsWith('*'), text: t.replace(/^\*/, '') }));
+const notRather: [string, string][] = [
+  ['A developer', 'A designer who ships with AI'],
+  ['Here to make it pop', 'Here to make it make sense'],
+  ['Decorating problems', 'Getting to the bottom of them'],
+  ['Designing for the perfect demo', 'Designing for when things go wrong'],
+  ['Using AI to think for me', 'Using AI to make more room for thinking'],
+  ['A yes-person', 'A "why?" person'],
+];
 ---
 <Layout>
-  <main class="wrap">
-    <section class="intro">
-      <h1>{site.intro}</h1>
-      <p>{site.role} based in {site.location}. Selected work below.</p>
+  <main>
+    <!-- Decide before the intro paints whether it will play, so there is no flash of the final state. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        try { if (matchMedia('(prefers-reduced-motion: reduce)').matches || scrollY > 80) return; } catch (e) { return; }
+        d.classList.add('intro-play');
+        // Safety net: if the intro script never starts, show the final text.
+        setTimeout(function () { if (!d.classList.contains('intro-run')) d.classList.remove('intro-play'); }, 2500);
+      })();
+    </script>
+    <section class="intro wrap">
+      <p class="eyebrow">Mihaela Sirakova · Designer</p>
+      <p class="iam" id="iam">{iam.map((t) => <span class:list={['w', { f: t.fluff, dot: t.text === '.' }]}>{t.text}</span>)}</p>
+      <h1 class="hl" id="hl" aria-label={headline}>
+        {headline.split(' ').map((word, i, words) => (
+          <Fragment><span class="wd" aria-hidden="true">{[...word].map((ch) => <span class="c">{ch}</span>)}</span>{i < words.length - 1 && ' '}</Fragment>
+        ))}
+      </h1>
+      <p class="sub">I could tell you that I'm a passionate UX designer with attention to detail, but adjectives are cheap. I'd rather let my work speak for me.</p>
+      <p class="aside">You've probably read enough designer introductions today.</p>
+      <table class="contrast">
+        <thead><tr><th scope="col">Not</th><th scope="col">Rather</th></tr></thead>
+        <tbody>
+          {notRather.map(([not, rather]) => <tr><td><span class="nt">{not}</span></td><td>{rather}</td></tr>)}
+        </tbody>
+      </table>
+      <svg class="thread" aria-hidden="true"><path /><circle r="3.5" /></svg>
     </section>
 
-    <section id="work">
-      <div class="filters" role="toolbar" aria-label="Filter projects">
-        <button class="chip active" data-filter="all">All <span>{projects.length}</span></button>
-        {categories.map((c) => (
-          <button class="chip" data-filter={c}>{c}s <span>{projects.filter((p) => p.data.category === c).length}</span></button>
-        ))}
-      </div>
+    <!--
+      Without JS (or with reduced motion) this is a plain two-column grid.
+      The script adds .is-wheel, which pins the stage and turns the cards into a scroll-driven wheel.
+    -->
+    <section id="work" class="work">
+      <div class="stage">
+        <div class="filters wrap" role="toolbar" aria-label="Filter projects">
+          <button class="chip active" data-filter="all">All <span>{projects.length}</span></button>
+          {categories.map((c) => (
+            <button class="chip" data-filter={c}>{c}s <span>{projects.filter((p) => p.data.category === c).length}</span></button>
+          ))}
+        </div>
 
-      <ul class="grid">
-        {projects.map((p, i) => (
-          <li data-category={p.data.category}>
-            <a class="card" href={`/work/${p.id}/`}>
-              <div class="thumb">
-                <Image src={p.data.cover} alt={`${p.data.title} cover`} widths={[640, 960, 1400]} sizes="(max-width: 760px) 100vw, 50vw" loading={i < 2 ? 'eager' : 'lazy'} />
-              </div>
-              <div class="meta">
-                <div>
-                  <h2>{p.data.title}</h2>
-                  <p>{p.data.tagline}</p>
+        <ul class="grid wrap">
+          {projects.map((p, i) => (
+            <li data-category={p.data.category}>
+              <a class="card" href={`/work/${p.id}/`}>
+                <div class="thumb">
+                  <Image src={p.data.cover} alt={`${p.data.title} cover`} widths={[640, 960, 1400]} sizes="(max-width: 760px) 80vw, 45vw" loading={i < 3 ? 'eager' : 'lazy'} />
                 </div>
-                <span class="tags">
-                  {p.data.status && <span class="tag status">{p.data.status}</span>}
-                  <span class="tag">{p.data.category} · {p.data.year}</span>
-                </span>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
+                <div class="meta">
+                  <div>
+                    <h2>{p.data.title}</h2>
+                    <p>{p.data.tagline}</p>
+                  </div>
+                  <span class="tags">
+                    {p.data.status && <span class="tag status">{p.data.status}</span>}
+                    <span class="tag">{p.data.category} · {p.data.year}</span>
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div class="info" aria-live="polite">
+          {projects.map((p, i) => (
+            <div class="slide" data-category={p.data.category} aria-hidden="true">
+              <span class="num">N°<b>{pad(i + 1)}</b> / <i>{pad(projects.length)}</i></span>
+              <h2 aria-label={p.data.title}>
+                {p.data.title.split(' ').map((word, w, words) => {
+                  const offset = words.slice(0, w).join(' ').length + (w ? 1 : 0);
+                  return (
+                    <span class="word" aria-hidden="true">
+                      {[...word].map((ch, c) => <span class="ch" style={`--i:${offset + c}`}>{ch}</span>)}
+                    </span>
+                  );
+                })}
+              </h2>
+              <span class="tags">
+                <span class="tag">{p.data.category}</span>
+                <span class="tag">{p.data.year}</span>
+                {p.data.status && <span class="tag status">{p.data.status}</span>}
+                {p.data.client === 'Confidential' && <span class="tag">Confidential</span>}
+              </span>
+              <a class="view" href={`/work/${p.id}/`} tabindex="-1">View project <span aria-hidden="true">→</span></a>
+            </div>
+          ))}
+        </div>
+
+        <div class="hint" aria-hidden="true">Scroll</div>
+      </div>
+    </section>
+
+    <section class="outro wrap">
+      <p>Still here? Then you don't skim.</p>
+      <a class="cta" href={`mailto:${site.email}`}>Get in touch <span aria-hidden="true">→</span></a>
     </section>
   </main>
 </Layout>
 
 <script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
-  const items = document.querySelectorAll<HTMLElement>('.grid > li');
-  chips.forEach((chip) =>
-    chip.addEventListener('click', () => {
-      chips.forEach((c) => c.classList.toggle('active', c === chip));
-      const f = chip.dataset.filter;
-      items.forEach((it) => (it.hidden = f !== 'all' && it.dataset.category !== f));
-    }),
-  );
+  const work = document.querySelector<HTMLElement>('.work')!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const cards = [...document.querySelectorAll<HTMLElement>('.grid > li')];
+  const slides = [...document.querySelectorAll<HTMLElement>('.info .slide')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let visible = cards.map((_, i) => i); // indexes of projects passing the filter
+  let current = 0; // eased wheel position, in cards
+  let target = 0;
+  let active = -1;
+  let raf = 0;
+  let snapTimer = 0;
+
+  const wheel = () => work.classList.contains('is-wheel');
+  const step = () => innerHeight * 0.6; // scroll distance per project
+  const top = () => work.getBoundingClientRect().top + scrollY - 65; // 65px sticky header
+
+  function layout() {
+    work.style.height = wheel() ? `${innerHeight - 65 + (visible.length - 1) * step()}px` : '';
+  }
+
+  function setActive(n: number) {
+    if (n === active) return;
+    const dir = n > active ? 1 : -1;
+    slides.forEach((s, i) => {
+      const on = i === visible[n];
+      s.classList.toggle('on', on);
+      s.classList.toggle('up', !on && dir === 1);
+      s.setAttribute('aria-hidden', String(!on));
+      s.querySelector<HTMLAnchorElement>('.view')!.tabIndex = on ? 0 : -1;
+    });
+    active = n;
+  }
+
+  function render() {
+    visible.forEach((idx, n) => {
+      const d = n - current;
+      const li = cards[idx];
+      li.style.setProperty('--d', d.toFixed(4));
+      li.style.visibility = Math.abs(d) > 2.6 ? 'hidden' : '';
+      li.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
+      li.classList.toggle('current', Math.abs(d) < 0.5);
+    });
+    setActive(Math.max(0, Math.min(visible.length - 1, Math.round(current))));
+  }
+
+  function tick() {
+    current += (target - current) * 0.14;
+    if (Math.abs(target - current) < 0.001) current = target;
+    render();
+    raf = current === target ? 0 : requestAnimationFrame(tick);
+  }
+
+  function onScroll() {
+    if (!wheel()) return;
+    target = Math.max(0, Math.min(visible.length - 1, (scrollY - top()) / step()));
+    if (!raf) raf = requestAnimationFrame(tick);
+    // settle on the nearest project once scrolling stops, while the wheel is pinned
+    clearTimeout(snapTimer);
+    const y = scrollY - top();
+    if (y > 0 && y < (visible.length - 1) * step()) {
+      snapTimer = window.setTimeout(() => {
+        const to = top() + Math.round(target) * step();
+        if (Math.abs(to - scrollY) > 2) scrollTo({ top: to, behavior: 'smooth' });
+      }, 180);
+    }
+  }
+
+  function go(n: number) {
+    scrollTo({ top: top() + Math.max(0, Math.min(visible.length - 1, n)) * step(), behavior: 'smooth' });
+  }
+
+  function applyFilter(f: string) {
+    chips.forEach((c) => c.classList.toggle('active', c.dataset.filter === f));
+    visible = [];
+    cards.forEach((li, i) => {
+      const show = f === 'all' || li.dataset.category === f;
+      li.hidden = !show;
+      if (show) visible.push(i);
+    });
+    visible.forEach((idx, n) => {
+      slides[idx].querySelector('b')!.textContent = String(n + 1).padStart(2, '0');
+      slides[idx].querySelector('i')!.textContent = String(visible.length).padStart(2, '0');
+    });
+    if (!wheel()) return;
+    layout();
+    active = -1;
+    current = target = 0;
+    slides.forEach((s) => s.classList.remove('on', 'up'));
+    scrollTo({ top: top(), behavior: 'instant' as ScrollBehavior });
+    render();
+  }
+
+  function setMode() {
+    work.classList.toggle('is-wheel', !reduce.matches);
+    layout();
+    if (wheel()) {
+      onScroll();
+      current = target;
+      render();
+    } else {
+      cards.forEach((li) => { li.style.visibility = ''; li.style.zIndex = ''; });
+    }
+  }
+
+  chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter!)));
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { layout(); onScroll(); });
+  reduce.addEventListener('change', setMode);
+  addEventListener('keydown', (e) => {
+    if (!wheel() || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    const y = scrollY - top();
+    if (y < -innerHeight / 2 || y > (visible.length - 1) * step() + 10) return;
+    const next = Math.round(target) + (e.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0 || next > visible.length - 1) return;
+    e.preventDefault();
+    go(next);
+  });
+  setMode();
+</script>
+
+<script>
+  // Intro: the fluff gets selected and deleted like in a text editor, then the headline is typed out.
+  // Then: the headline letters "puff up" under the cursor, and a thin line crosses out the "Not" column as you scroll.
+  const root = document.documentElement;
+  const intro = document.querySelector<HTMLElement>('.intro')!;
+  const iam = document.getElementById('iam')!;
+  const fluff = [...iam.querySelectorAll<HTMLElement>('.f')];
+  const letters = [...document.querySelectorAll<HTMLElement>('#hl .c')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /* ---------- Thread ---------- */
+  const svg = intro.querySelector<SVGSVGElement>('.thread')!;
+  const path = svg.querySelector('path')!;
+  const dot = svg.querySelector('circle')!;
+  const nots = [...intro.querySelectorAll<HTMLElement>('.nt')];
+  intro.querySelector('.contrast')!.classList.add('threaded');
+  let len = 0, cur = 0, target = 0, raf = 0, live = false;
+  let samples: [number, number][] = [];
+
+  function build() {
+    const ir = intro.getBoundingClientRect();
+    const W = intro.offsetWidth, H = intro.offsetHeight;
+    svg.setAttribute('width', String(W));
+    svg.setAttribute('height', String(H));
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const minX = -ir.left + 6, maxX = document.documentElement.clientWidth - ir.left - 6;
+    const cl = (v: number) => Math.max(minX, Math.min(maxX, v));
+    let d = '', cx = 0, cy = 0, dir = 1;
+    nots.forEach((n, i) => {
+      const r = n.getClientRects()[0];
+      if (!r) return;
+      const y = r.top - ir.top + r.height * 0.56;
+      const left = r.left - ir.left - 6, right = r.right - ir.left + 6;
+      if (i === 0) { d = `M${left},${y} H${right}`; cx = right; cy = y; dir = 1; return; }
+      // alternate the strike direction so the line loops out at the sides between rows
+      const [sx, ex, nd] = i % 2 ? [right, left, -1] : [left, right, 1];
+      d += ` C${cl(cx + dir * 48)},${cy} ${cl(sx - nd * 48)},${y} ${sx},${y} H${ex}`;
+      cx = ex; cy = y; dir = nd;
+    });
+    path.setAttribute('d', d);
+    len = path.getTotalLength();
+    samples = [];
+    for (let k = 0; k <= len; k += 5) samples.push([k, path.getPointAtLength(k).y]);
+    path.style.strokeDasharray = `${len} ${len}`;
+    target = aim();
+    if (calm) cur = target;
+    cur = Math.min(cur, len);
+    draw();
+  }
+
+  // How much of the line should be drawn: up to the point level with ~70% of the viewport height.
+  function aim() {
+    if (!live) return 0;
+    if (calm) return len;
+    const yT = innerHeight * 0.7 - intro.getBoundingClientRect().top;
+    for (const [k, y] of samples) if (y > yT) return k;
+    return len;
+  }
+
+  function draw() {
+    path.style.strokeDashoffset = String(len - cur);
+    dot.style.opacity = cur > 0.5 ? '1' : '0';
+    if (cur > 0.5) {
+      const p = path.getPointAtLength(cur);
+      dot.setAttribute('cx', String(p.x));
+      dot.setAttribute('cy', String(p.y));
+    }
+  }
+
+  function loop() {
+    const diff = target - cur;
+    if (Math.abs(diff) < 0.5) { cur = target; draw(); raf = 0; return; }
+    cur += diff * 0.12;
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function update() {
+    target = aim();
+    if (calm) { cur = target; draw(); return; }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(() => build()).observe(intro);
+
+  /* ---------- Intro ---------- */
+  const caret = document.createElement('span');
+  caret.className = 'type-caret';
+  let done = false;
+
+  function finish() {
+    if (done) return;
+    done = true;
+    root.classList.remove('intro-play');
+    caret.remove();
+    fluff.forEach((f) => f.classList.remove('sel', 'gone', 'm'));
+    letters.forEach((c) => c.classList.remove('on'));
+    removeEventListener('wheel', finish);
+    removeEventListener('touchmove', finish);
+    removeEventListener('keydown', finish);
+    live = true;
+    update();
+  }
+
+  async function play() {
+    root.classList.add('intro-run');
+    // scrolling or pressing a key skips straight to the end
+    addEventListener('wheel', finish, { passive: true });
+    addEventListener('touchmove', finish, { passive: true });
+    addEventListener('keydown', finish);
+    await Promise.race([document.fonts.ready, wait(1500)]);
+    fluff.forEach((f) => f.style.setProperty('--w', `${f.offsetWidth}px`));
+    fluff.forEach((f) => f.classList.add('m'));
+    iam.append(caret);
+    await wait(700);
+    for (const f of fluff) {
+      if (done) return;
+      f.classList.add('sel');
+      await wait(200);
+      if (done) return;
+      f.classList.add('gone');
+      await wait(120);
+    }
+    await wait(450);
+    for (const c of letters) {
+      if (done) return;
+      c.classList.add('on');
+      c.after(caret);
+      await wait(c.textContent === '.' ? 280 : 34 + Math.random() * 40);
+    }
+    await wait(900);
+    finish();
+  }
+
+  if (root.classList.contains('intro-play')) play();
+  else finish();
+
+  /* ---------- Headline letters puff up under the cursor ---------- */
+  if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let rects: [number, number, number][] | null = null;
+    const forget = () => { rects = null; };
+    const relax = () => letters.forEach((c) => { c.style.fontWeight = ''; c.style.transform = ''; });
+    addEventListener('scroll', forget, { passive: true });
+    addEventListener('resize', forget);
+    intro.addEventListener('pointermove', (e) => {
+      if (!done) return;
+      if (!rects) rects = letters.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height]; });
+      letters.forEach((c, i) => {
+        const [x, y, h] = rects![i];
+        const f = Math.max(0, 1 - Math.hypot(x - e.clientX, (y - e.clientY) * 1.3) / (h * 1.3)) ** 2;
+        c.style.fontWeight = f > 0.01 ? String(Math.round(600 + 300 * f)) : '';
+        c.style.transform = f > 0.01 ? `translateY(${(-f * h * 0.05).toFixed(1)}px) scale(${(1 + f * 0.14).toFixed(3)})` : '';
+      });
+    });
+    intro.addEventListener('pointerleave', () => { rects = null; relax(); });
+  }
 </script>
 
 <style>
-  .intro { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem); }
-  .intro h1 { font-size: clamp(2.3rem, 5.6vw, 5rem); max-width: 18ch; }
-  .intro p { color: var(--muted); font-size: 1.1rem; margin: 1.5rem 0 0; }
+  @property --k { syntax: '<number>'; inherits: false; initial-value: 0; }
+  .intro { position: relative; padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem); }
+
+  /* Intro: "I'm a <fluff> UX designer." Without JS or with reduced motion the fluff is simply not shown. */
+  .iam { margin: 0 0 1rem; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
+  .iam .w { display: inline-block; margin-right: .26em; white-space: nowrap; vertical-align: bottom; }
+  .iam .dot { margin-left: -.26em; }
+  .iam .f { display: none; }
+  :global(.intro-play) .iam .f { display: inline-block; }
+  .iam .f.m { width: calc(var(--w) * (1 - var(--k))); margin-right: calc(.26em * (1 - var(--k))); opacity: calc(1 - var(--k)); filter: blur(calc(var(--k) * 6px)); overflow: hidden; transition: --k .55s cubic-bezier(.6,0,.2,1); }
+  .iam .f.gone { --k: 1; }
+  .iam .f.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .hl .wd { display: inline-block; white-space: nowrap; }
+  .hl .c { display: inline-block; transition: transform .18s, font-weight .18s; }
+  :global(.intro-play) .hl .c { visibility: hidden; }
+  :global(.intro-play) .hl .c.on { visibility: visible; }
+  :global(.type-caret) { display: inline-block; position: relative; width: 0; }
+  :global(.type-caret)::after { content: ''; position: absolute; left: 2px; bottom: -.18em; width: 2px; height: 1.05em; background: var(--accent); animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* Thin line that crosses out the "Not" column */
+  .thread { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .thread path { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+  .thread circle { fill: var(--accent); transition: opacity .3s; }
+  .contrast.threaded td:first-child { text-decoration: none; }
+
+  .outro { padding-top: clamp(4rem, 8vw, 7rem); }
+  .outro p { margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+  .cta { display: inline-flex; gap: .5rem; align-items: center; text-decoration: none; font-weight: 500; background: var(--ink); color: var(--bg); padding: .8rem 1.4rem; border-radius: 99px; }
+  .cta:hover { background: var(--accent); }
+  .cta span { transition: transform .25s; }
+  .cta:hover span { transform: translateX(4px); }
+  .eyebrow { margin: 0 0 1.5rem; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .intro h1 { font-size: clamp(2.3rem, 5.6vw, 5rem); max-width: 20ch; }
+  .sub { color: var(--muted); font-size: clamp(1.15rem, 1.8vw, 1.4rem); margin: 1.5rem 0 0; max-width: 46ch; }
+  .aside { margin: 3rem 0 1rem; font-size: .95rem; color: var(--muted); }
+  .contrast { width: 100%; max-width: 52rem; border-collapse: collapse; font-size: clamp(1rem, 1.3vw, 1.1rem); }
+  .contrast th { text-align: left; font-weight: 600; padding: 0 1.5rem .75rem 0; border-bottom: 1px solid var(--ink); }
+  .contrast td { padding: .9rem 1.5rem .9rem 0; border-bottom: 1px solid var(--line); vertical-align: top; width: 50%; }
+  .contrast td:first-child { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); text-decoration-thickness: 1px; }
+  .contrast td:last-child { font-weight: 500; }
 
   .filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
   .chip { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .5rem 1rem; border-radius: 99px; cursor: pointer; }
@@ -70,8 +454,10 @@ const categories = [...new Set(projects.map((p) => p.data.category))];
   .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .chip.active span { color: #9a9a95; }
 
-  .grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.75rem; }
+  /* ---------- Plain grid (no JS / reduced motion) ---------- */
+  .grid { list-style: none; padding: 0; margin-block: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.75rem; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 2rem; } }
+  .grid > li[hidden] { display: none; }
   .card { display: block; text-decoration: none; }
   .thumb { aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; background: var(--line); }
   .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
@@ -82,5 +468,62 @@ const categories = [...new Set(projects.map((p) => p.data.category))];
   .tags { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; flex-shrink: 0; }
   .tag.status { background: #e8f8ee; border-color: #bfe8cf; color: #13703a; }
   .tag { flex-shrink: 0; font-size: .8rem; font-weight: 500; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .25rem .7rem; white-space: nowrap; }
+  .info, .hint { display: none; }
+
+  /* ---------- Wheel ---------- */
+  .is-wheel {
+    --w: clamp(300px, 40vw, 640px);   /* card width */
+    --radius: 1150px;                 /* wheel radius: the pivot sits off-screen to the left */
+    --angle: 24deg;                   /* angle between neighbouring cards */
+    --cx: calc(max(1.25rem, (100vw - var(--wrap)) / 2) + var(--w) / 2 + 1.5vw);
+    --cy: 52%;
+  }
+  .is-wheel .stage { position: sticky; top: 65px; height: calc(100svh - 65px); overflow: hidden; }
+  .is-wheel .filters { position: absolute; top: 1.5rem; left: 0; right: 0; z-index: 200; margin: 0 auto; }
+  .is-wheel .grid { display: block; position: absolute; inset: 0; width: auto; margin: 0; }
+  .is-wheel .grid > li {
+    position: absolute; left: var(--cx); top: var(--cy); width: var(--w);
+    margin: calc(var(--w) * -0.3125) 0 0 calc(var(--w) / -2);
+    transform: translateX(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle))) translateX(var(--radius));
+    will-change: transform;
+  }
+  .is-wheel .meta { display: none; }
+  .is-wheel .thumb { box-shadow: 0 40px 70px -40px rgb(0 0 0 / .35); transition: filter .4s, opacity .4s; filter: saturate(.75); opacity: .6; }
+  .is-wheel .current .thumb { filter: none; opacity: 1; }
+  .is-wheel .card:hover .thumb img { transform: scale(1.03); }
+
+  .is-wheel .info { display: grid; position: absolute; z-index: 150; left: calc(var(--cx) + var(--w) / 2 + clamp(3rem, 9vw, 11rem)); right: max(1.25rem, (100vw - var(--wrap)) / 2); top: var(--cy); transform: translateY(-50%); }
+  .slide { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; pointer-events: none; }
+  .slide.on { pointer-events: auto; }
+  .num { font-size: .85rem; font-weight: 500; color: var(--muted); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .num b, .num i { font: inherit; }
+  .slide h2 { font-size: clamp(2.4rem, 5vw, 4.75rem); line-height: 1; padding-bottom: .12em; }
+  .word { display: inline-block; overflow: hidden; vertical-align: top; white-space: nowrap; padding-bottom: .12em; margin-bottom: -.12em; }
+  .word + .word { margin-left: .22em; }
+  .ch { display: inline-block; transform: translateY(115%); transition: transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i) * 16ms); }
+  .slide.up .ch { transform: translateY(-115%); }
+  .slide.on .ch { transform: none; }
+  .slide .num, .slide .tags, .slide .view { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+  .slide.on .num, .slide.on .tags, .slide.on .view { opacity: 1; transform: none; transition-delay: .12s; }
+  .slide .tags { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .view { display: inline-flex; gap: .5rem; align-items: center; text-decoration: none; font-weight: 500; background: var(--ink); color: var(--bg); padding: .7rem 1.25rem; border-radius: 99px; margin-top: .4rem; }
+  .view:hover { background: var(--accent); }
+  .view span { transition: transform .25s; }
+  .view:hover span { transform: translateX(4px); }
+
+  .is-wheel .hint { display: block; position: absolute; right: max(1.25rem, (100vw - var(--wrap)) / 2); bottom: 1.5rem; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .is-wheel .hint::after { content: ''; display: inline-block; width: 1px; height: 28px; background: var(--muted); margin-left: .75rem; vertical-align: middle; animation: hint 1.8s ease-in-out infinite; transform-origin: top; }
+  @keyframes hint { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+  /* Phones: the wheel turns sideways — card on top, text below, neighbours peek in from the edges */
+  @media (max-width: 760px) {
+    .is-wheel { --w: 78vw; --radius: 900px; --angle: 22deg; --cx: 50%; --cy: 36%; }
+    .is-wheel .grid > li { transform: translateY(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle) * -1)) translateY(var(--radius)); }
+    .is-wheel .info { left: 1.25rem; right: 1.25rem; top: calc(var(--cy) + var(--w) * .3125 + 2.5rem); transform: none; }
+    .slide { align-items: center; text-align: center; gap: .9rem; }
+    .slide h2 { font-size: clamp(2rem, 10vw, 3rem); }
+    .slide .tags { justify-content: center; }
+    .is-wheel .hint { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .thumb img { transition: none; } }
 </style>
