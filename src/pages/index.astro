@@ -301,8 +301,10 @@ const notRather: [string, string][] = [
       const li = cards[idx];
       const a = Math.abs(d), near = Math.min(1, a);
       li.style.setProperty('--d', d.toFixed(4));
-      // depth: the further a card is from the middle, the smaller and fainter it is, continuously
-      li.style.setProperty('--s', (1 - near * 0.1).toFixed(4));
+      // depth: the selected card grows larger than the rest; the further a card is from the middle,
+      // the smaller and fainter it is, continuously (smoothstep, so the growth eases in and out)
+      const k = 1 - near, grow = k * k * (3 - 2 * k);
+      li.style.setProperty('--s', (0.82 + grow * 0.36).toFixed(4));
       li.style.setProperty('--o', (1 - near * 0.5 - Math.max(0, Math.min(1, a - 1)) * 0.25).toFixed(3));
       li.style.visibility = a > 2.6 ? 'hidden' : '';
       li.style.zIndex = String(100 - Math.round(a * 10));
@@ -1326,7 +1328,8 @@ const notRather: [string, string][] = [
   .is-wheel .grid > li {
     position: absolute; left: var(--cx); top: var(--cy); width: var(--w);
     margin: calc(var(--w) * -0.3125) 0 0 calc(var(--w) / -2);
-    transform: translateX(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle))) translateX(var(--radius)) scale(var(--s, 1));
+    /* the selected card grows only to the right, so its left edge stays on screen */
+    transform: translateX(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle))) translateX(var(--radius)) translateX(calc(max(0, var(--s, 1) - 1) * var(--w) / 2)) scale(var(--s, 1));
     will-change: transform;
   }
   .is-wheel .meta { display: none; }
@@ -1334,7 +1337,7 @@ const notRather: [string, string][] = [
   .is-wheel .current .thumb { filter: none; }
   .is-wheel .card:hover .thumb > img { transform: scale(1.03); }
 
-  .is-wheel .info { display: grid; position: absolute; z-index: 150; left: calc(var(--cx) + var(--w) / 2 + clamp(3rem, 9vw, 11rem)); right: max(1.25rem, (100vw - var(--wrap)) / 2); top: var(--cy); transform: translateY(-50%); }
+  .is-wheel .info { display: grid; position: absolute; z-index: 150; left: calc(var(--cx) + var(--w) * .68 + clamp(3rem, 9vw, 11rem)); right: max(1.25rem, (100vw - var(--wrap)) / 2); top: var(--cy); transform: translateY(-50%); }
   .slide { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; pointer-events: none; }
   .slide.on { pointer-events: auto; }
   .slide h2 { font-size: clamp(2.4rem, 5vw, 4.75rem); line-height: 1; padding-bottom: .12em; }
