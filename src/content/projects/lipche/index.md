@@ -3,7 +3,7 @@ title: lipchè
 tagline: >-
   A periodontist's probiotic, and science most people skim past. The store explains it simply and makes it easy to start.
 category: Website
-order: 9
+order: 4
 client: lipchè
 industry: Health / E-commerce
 location: Bulgaria

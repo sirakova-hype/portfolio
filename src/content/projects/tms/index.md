@@ -3,7 +3,7 @@ title: TMS
 tagline: >-
   Media buying to performance, pharma to fintech — a lot to show on one site. I mapped it into one clear route.
 category: Website
-order: 11
+order: 6
 client: TMS
 industry: Marketing & media agency
 location: Sofia, Bulgaria

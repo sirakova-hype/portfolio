@@ -3,7 +3,7 @@ title: Mustang Auto Glass
 tagline: >-
   Someone with a cracked windscreen needs a call, not a catalogue. A website redesign for a family-run auto glass company, built to bring in more customers.
 category: Website
-order: 12
+order: 7
 client: Mustang
 industry: Auto glass replacement
 location: Bulgaria

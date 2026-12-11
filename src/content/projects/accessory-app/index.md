@@ -4,7 +4,7 @@ tagline: >-
   Six accessories and 25+ features in an app that grew screen by screen. I turned it into one clear system.
 category: Product
 status: In development
-order: 5
+order: 13
 client: Confidential
 industry: Automotive accessories
 year: 2026
