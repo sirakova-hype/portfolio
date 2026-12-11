@@ -6,81 +6,1365 @@ import { site } from '../data/site';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 const categories = [...new Set(projects.map((p) => p.data.category))];
+const headline = "We all skim. I'll spare you the fluff.";
+// Words marked with * are the "fluff" the intro selects and deletes, leaving "UX designer."
+const iam = "*I'm *a *passionate, *detail-oriented, *user-centric UX designer *who *loves *crafting *seamless, *delightful *experiences ."
+  .split(' ')
+  .map((t) => ({ fluff: t.startsWith('*'), text: t.replace(/^\*/, '') }));
+const sayLead = "You've probably read enough designer introductions today.";
+const sayEnd = "I'd rather let my work speak for me.";
+const notRather: [string, string][] = [
+  ['A developer', 'A designer who ships with AI'],
+  ['Here to make it pop', 'Here to make it make sense'],
+  ['Decorating problems', 'Getting to the bottom of them'],
+  ['Designing for the perfect demo', 'Designing for when things go wrong'],
+  ['Using AI to think for me', 'Using AI to make more room for thinking'],
+  ['A yes-person', 'A "why?" person'],
+];
 ---
 <Layout>
-  <main class="wrap">
-    <section class="intro">
-      <h1>{site.intro}</h1>
-      <p>{site.role} based in {site.location}. Selected work below.</p>
+  <canvas class="field" aria-hidden="true"></canvas>
+  <canvas class="swirl" aria-hidden="true"></canvas>
+  <main>
+    <!-- Decide before the intro paints whether it will play, so there is no flash of the final state. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { return; }
+        d.classList.add('intro-play');
+        // Safety net: if the intro script never starts, show the final text.
+        setTimeout(function () { if (!d.classList.contains('intro-run')) d.classList.remove('intro-play'); }, 2500);
+      })();
+    </script>
+    <!--
+      The intro is three full screens. With JS (and motion allowed) each scroll gesture turns one screen:
+      1. the fluff is deleted down to "UX designer.", which steps back as the headline rises
+      2. Not / Rather: the scroll moves a dot that crosses out each "Not" and ends as a check mark
+      3. the closing sentence, written in word by word by the scroll
+      After that the page scrolls normally into the work. Without JS they are three plain sections.
+    -->
+    <div class="intro">
+      <section class="pg p1" aria-label="Intro">
+        <div class="inner wrap">
+          <p class="iam" id="iam">{iam.map((t) => <span class:list={['w', { f: t.fluff, dot: t.text === '.' }]}>{t.text}</span>)}</p>
+          <h1 class="hl" id="hl" aria-label={headline}>
+            {headline.split(' ').map((word, i, words) => (
+              <Fragment><span class:list={['wd', { fluffy: word.startsWith('fluff') }]} aria-hidden="true"><span class="wi">{[...word].map((ch) => <span class="c">{ch}</span>)}</span></span>{i < words.length - 1 && ' '}</Fragment>
+            ))}
+          </h1>
+        </div>
+        <div class="cue" aria-hidden="true">Scroll</div>
+      </section>
+      <section class="pg p2" aria-label="Not, rather">
+        <div class="inner wrap">
+          <table class="contrast">
+            <thead><tr><th scope="col">Not</th><th scope="col">Rather</th></tr></thead>
+            <tbody>
+              {notRather.map((pair) => (
+                <tr>{pair.map((text) => <td>{text.split(' ').map((w, i, all) => <Fragment><span class="nw">{w}</span>{i < all.length - 1 && ' '}</Fragment>)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+          <div class="hops" aria-hidden="true"></div>
+        </div>
+        <div class="cue" aria-hidden="true">Scroll</div>
+      </section>
+      <section class="pg p3" aria-label="A note">
+        <div class="inner wrap">
+          <p class="say" id="say">
+            {sayLead.split(' ').map((w) => <Fragment><span class="wd"><span class="wi">{w}</span></span>{' '}</Fragment>)}
+            <em>{sayEnd.split(' ').map((w) => <Fragment><span class="wd"><span class="wi">{w}</span></span>{' '}</Fragment>)}</em>
+            <svg class="down" viewBox="0 0 12 24" aria-hidden="true"><path d="M6 1v21M1.5 17.5 6 22l4.5-4.5" /></svg>
+          </p>
+        </div>
+        <div class="cue" aria-hidden="true">Scroll</div>
+      </section>
+      <nav class="dots" aria-label="Intro screens">
+        {['Intro', 'Not, rather', 'A note', 'Work'].map((n) => <button type="button" aria-label={n}></button>)}
+      </nav>
+    </div>
+
+    <!--
+      Without JS (or with reduced motion) this is a plain two-column grid.
+      The script adds .is-wheel, which pins the stage and turns the cards into a scroll-driven wheel.
+    -->
+    <section id="work" class="work">
+      <div class="stage">
+        <div class="filters wrap" role="toolbar" aria-label="Filter projects">
+          <button class="chip active" data-filter="all">All <span>{projects.length}</span></button>
+          {categories.map((c) => (
+            <button class="chip" data-filter={c}>{c}s <span>{projects.filter((p) => p.data.category === c || p.data.alsoIn.includes(c)).length}</span></button>
+          ))}
+        </div>
+
+        <ul class="grid wrap">
+          {projects.map((p, i) => (
+            <li data-category={[p.data.category, ...p.data.alsoIn].join(' ')}>
+              <a class="card" href={`/work/${p.id}/`}>
+                {p.data.scrollShot ? (
+                  <div class="thumb site">
+                    <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>{new URL(p.data.website ?? 'https://example.com').hostname.replace(/^www\./, '')}</span></div>
+                    <div class="screen">{p.data.scrollVideo
+                      ? <video class="rec" src={p.data.scrollVideo} poster={p.data.scrollShot} muted playsinline preload="none" aria-label={`${p.data.title} home page`}></video>
+                      : <img class="page" src={p.data.scrollShot} alt={`${p.data.title} home page`} width="1000" loading="lazy" decoding="async" />}</div>
+                  </div>
+                ) : (
+                  <div class="thumb">
+                    <Image src={p.data.cover} alt={`${p.data.title} cover`} widths={[640, 960, 1400]} sizes="(max-width: 760px) 80vw, 45vw" loading={i < 3 ? 'eager' : 'lazy'} />
+                  </div>
+                )}
+                <div class="meta">
+                  <div>
+                    <h2>{p.data.title}</h2>
+                    <p>{p.data.tagline}</p>
+                  </div>
+                  <span class="tags">
+                    {p.data.status && <span class="tag status">{p.data.status}</span>}
+                    <span class="tag">{[p.data.category, ...p.data.alsoIn].join(' · ')} · {p.data.year}</span>
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div class="info" aria-live="polite">
+          {projects.map((p) => (
+            <div class="slide" data-category={[p.data.category, ...p.data.alsoIn].join(' ')} aria-hidden="true">
+              <h2 aria-label={p.data.title}>
+                {p.data.title.split(' ').map((word, w, words) => {
+                  const offset = words.slice(0, w).join(' ').length + (w ? 1 : 0);
+                  return (
+                    <span class="word" aria-hidden="true">
+                      {[...word].map((ch, c) => <span class="ch" style={`--i:${offset + c}`}>{ch}</span>)}
+                    </span>
+                  );
+                })}
+              </h2>
+              <span class="tags">
+                <span class="tag">{p.data.category}</span>
+                {p.data.alsoIn.map((c) => <span class="tag">{c}</span>)}
+                <span class="tag">{p.data.year}</span>
+                {p.data.status && <span class="tag status">{p.data.status}</span>}
+                {p.data.client === 'Confidential' && <span class="tag">Confidential</span>}
+              </span>
+              <a class="view" href={`/work/${p.id}/`} tabindex="-1">View project <span aria-hidden="true">→</span></a>
+            </div>
+          ))}
+        </div>
+
+        <div class="hint" aria-hidden="true">Scroll</div>
+      </div>
     </section>
 
-    <section id="work">
-      <div class="filters" role="toolbar" aria-label="Filter projects">
-        <button class="chip active" data-filter="all">All <span>{projects.length}</span></button>
-        {categories.map((c) => (
-          <button class="chip" data-filter={c}>{c}s <span>{projects.filter((p) => p.data.category === c).length}</span></button>
-        ))}
-      </div>
-
-      <ul class="grid">
-        {projects.map((p, i) => (
-          <li data-category={p.data.category}>
-            <a class="card" href={`/work/${p.id}/`}>
-              <div class="thumb">
-                <Image src={p.data.cover} alt={`${p.data.title} cover`} widths={[640, 960, 1400]} sizes="(max-width: 760px) 100vw, 50vw" loading={i < 2 ? 'eager' : 'lazy'} />
-              </div>
-              <div class="meta">
-                <div>
-                  <h2>{p.data.title}</h2>
-                  <p>{p.data.tagline}</p>
-                </div>
-                <span class="tags">
-                  {p.data.status && <span class="tag status">{p.data.status}</span>}
-                  <span class="tag">{p.data.category} · {p.data.year}</span>
-                </span>
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
+    <section class="outro wrap">
+      <p>Still here? Then you don't skim.</p>
+      <a class="cta" href={`mailto:${site.email}`}>Get in touch <span aria-hidden="true">→</span></a>
     </section>
   </main>
 </Layout>
 
 <script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
-  const items = document.querySelectorAll<HTMLElement>('.grid > li');
-  chips.forEach((chip) =>
-    chip.addEventListener('click', () => {
-      chips.forEach((c) => c.classList.toggle('active', c === chip));
-      const f = chip.dataset.filter;
-      items.forEach((it) => (it.hidden = f !== 'all' && it.dataset.category !== f));
-    }),
-  );
+  const work = document.querySelector<HTMLElement>('.work')!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const cards = [...document.querySelectorAll<HTMLElement>('.grid > li')];
+  const slides = [...document.querySelectorAll<HTMLElement>('.info .slide')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let visible = cards.map((_, i) => i); // indexes of projects passing the filter
+  let current = 0; // eased wheel position, in cards
+  let target = 0;
+  let active = -1;
+  let raf = 0;
+  let last = 0; // time of the previous frame
+  let snapTimer = 0;
+
+  const wheel = () => work.classList.contains('is-wheel');
+  const step = () => innerHeight * 0.6; // scroll distance per project
+  const top = () => work.getBoundingClientRect().top + scrollY - 65; // 65px sticky header
+
+  function layout() {
+    work.style.height = wheel() ? `${innerHeight - 65 + (visible.length - 1) * step()}px` : '';
+  }
+
+  // n = -1: no project yet (the wheel is still turning in from below)
+  // The titles before the active one wait above, the ones after it wait below, so going forward the
+  // old title leaves upward while the new one rises from below (and the reverse going back).
+  function setActive(n: number) {
+    if (n === active) return;
+    slides.forEach((s, i) => {
+      const k = visible.indexOf(i), on = n >= 0 && k === n;
+      s.classList.toggle('on', on);
+      s.classList.toggle('up', !on && k >= 0 && k < n);
+      s.setAttribute('aria-hidden', String(!on));
+      s.querySelector<HTMLAnchorElement>('.view')!.tabIndex = on ? 0 : -1;
+    });
+    active = n;
+  }
+
+  /* Website cards show the live home page. When a card becomes the selected one, its hero stays
+     for a moment, then the page scrolls slowly down to the end. At the end it fades back to the
+     hero and stays there. Hovering pauses it. When the card leaves the middle it glides back to
+     the top. With reduced motion the hero simply stays. */
+  const SPEED = 80; // px of the page per second in the card: 240 px of a 1440 px page, about 3.5 seconds a screen
+  const HERO = 1200; // ms on the hero before the scroll starts
+  const tours = new Map<HTMLElement, Animation>();
+  // a recorded site plays the same way: from the hero to the end once, then back to the hero
+  const plays = new Map<HTMLElement, HTMLVideoElement>();
+  function playRec(li: HTMLElement, video: HTMLVideoElement, on: boolean) {
+    if (!on) {
+      if (!plays.delete(li)) return;
+      video.pause();
+      video.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+      video.currentTime = 0;
+      return;
+    }
+    plays.set(li, video);
+    video.preload = 'auto';
+    video.currentTime = 0;
+    video.play().catch(() => {});
+    video.onended = () => {
+      if (plays.get(li) !== video) return;
+      // a beat on the last screen, then fade to the hero and stay
+      setTimeout(() => {
+        if (plays.get(li) !== video) return;
+        video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+          video.currentTime = 0;
+          video.addEventListener('seeked', () => {
+            video.getAnimations().forEach((a) => a.cancel());
+            video.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+          }, { once: true });
+          plays.delete(li);
+        });
+      }, 700);
+    };
+  }
+  function browse(li: HTMLElement, on: boolean) {
+    const rec = li.querySelector<HTMLVideoElement>('.thumb.site .rec');
+    if (rec) { if (!reduce.matches) playRec(li, rec, on); return; }
+    const img = li.querySelector<HTMLImageElement>('.thumb.site .page');
+    if (!img || reduce.matches) return;
+    const run = tours.get(li);
+    tours.delete(li);
+    if (!on) {
+      if (!run) return;
+      const y = new DOMMatrix(getComputedStyle(img).transform).m42; // where it is right now
+      run.cancel();
+      if (y < -1) img.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: Math.min(900, 300 + -y * 0.15), easing: 'cubic-bezier(.22,1,.36,1)' });
+      return;
+    }
+    const start = () => {
+      if (!li.classList.contains('current') || tours.has(li)) return;
+      const screen = img.parentElement!, d = img.getBoundingClientRect().height - screen.clientHeight;
+      if (d < 10) return;
+      const travel = (d / SPEED) * 1000, rest = 900, fade = 700;
+      const total = HERO + travel + rest + fade;
+      const at = (ms: number) => ms / total;
+      const anim = img.animate([
+        { transform: 'translateY(0)', opacity: 1, offset: 0 },
+        { transform: 'translateY(0)', opacity: 1, offset: at(HERO), easing: 'linear' }, // the same speed from top to bottom
+        { transform: `translateY(${-d}px)`, opacity: 1, offset: at(HERO + travel) },
+        { transform: `translateY(${-d}px)`, opacity: 1, offset: at(HERO + travel + rest), easing: 'ease-in' },
+        { transform: `translateY(${-d}px)`, opacity: 0, offset: at(HERO + travel + rest + fade * 0.45) },
+        { transform: 'translateY(0)', opacity: 0, offset: at(HERO + travel + rest + fade * 0.5), easing: 'ease-out' },
+        { transform: 'translateY(0)', opacity: 1, offset: 1 },
+      ], { duration: total, fill: 'forwards' });
+      // it stays on the hero afterwards: nothing left to undo
+      anim.addEventListener('finish', () => { if (tours.get(li) === anim) { tours.delete(li); anim.cancel(); } });
+      tours.set(li, anim);
+    };
+    if (img.complete && img.naturalHeight) start();
+    else { img.loading = 'eager'; img.addEventListener('load', start, { once: true }); }
+  }
+  // hovering a website card holds the page still, so it can be read
+  cards.forEach((li) => {
+    const card = li.querySelector('.thumb.site');
+    if (!card) return;
+    card.addEventListener('pointerenter', () => { tours.get(li)?.pause(); plays.get(li)?.pause(); });
+    card.addEventListener('pointerleave', () => { tours.get(li)?.play(); const v = plays.get(li); if (v && !v.ended) v.play().catch(() => {}); });
+  });
+  // the sizes change with the window: start the tour again with the new distance
+  addEventListener('resize', () => cards.forEach((li) => { if (tours.has(li)) { browse(li, false); browse(li, true); } }));
+
+  // The wheel has soft detents: near a card the motion is compressed, between cards it speeds up.
+  // So a scroll that overshoots a card a little (trackpad momentum) and the snap that brings it
+  // back barely move the card, instead of lifting it and dropping it back.
+  function detent(x: number) {
+    const n = Math.round(x), f = x - n;
+    return n + Math.sign(f) * 0.5 * (2 * Math.abs(f)) ** 2;
+  }
+
+  function render() {
+    const pos = detent(current);
+    visible.forEach((idx, n) => {
+      const d = n - pos;
+      const li = cards[idx];
+      const a = Math.abs(d), near = Math.min(1, a);
+      li.style.setProperty('--d', d.toFixed(4));
+      // depth: the further a card is from the middle, the smaller and fainter it is, continuously
+      li.style.setProperty('--s', (1 - near * 0.1).toFixed(4));
+      li.style.setProperty('--o', (1 - near * 0.5 - Math.max(0, Math.min(1, a - 1)) * 0.25).toFixed(3));
+      li.style.visibility = a > 2.6 ? 'hidden' : '';
+      li.style.zIndex = String(100 - Math.round(a * 10));
+      const now = a < 0.5;
+      if (now !== li.classList.contains('current')) { li.classList.toggle('current', now); browse(li, now); }
+    });
+    setActive(current < -0.45 ? -1 : Math.max(0, Math.min(visible.length - 1, Math.round(current))));
+  }
+
+  function tick(t: number) {
+    const dt = last ? Math.min(50, t - last) : 16.667;
+    last = t;
+    current += (target - current) * (1 - Math.pow(1 - 0.14, dt / 16.667)); // the same glide at 60 and 120 fps
+    if (Math.abs(target - current) < 0.001) current = target;
+    render();
+    if (current === target) { raf = 0; last = 0; } else raf = requestAnimationFrame(tick);
+  }
+
+  function onScroll() {
+    if (!wheel()) return;
+    const y = scrollY - top();
+    // while the section is still scrolling in, the wheel turns into place from one card below
+    target = y < 0 ? Math.max(-1, y / (innerHeight * 0.8)) : Math.min(visible.length - 1, y / step());
+    if (!raf && current !== target) raf = requestAnimationFrame(tick);
+    // settle on the nearest project once scrolling stops, while the wheel is pinned
+    clearTimeout(snapTimer);
+    if (y > 0 && y < (visible.length - 1) * step()) {
+      snapTimer = window.setTimeout(() => {
+        const to = top() + Math.round(target) * step();
+        if (Math.abs(to - scrollY) > 2) scrollTo({ top: to, behavior: 'smooth' });
+      }, 200);
+    }
+  }
+
+  function go(n: number) {
+    scrollTo({ top: top() + Math.max(0, Math.min(visible.length - 1, n)) * step(), behavior: 'smooth' });
+  }
+
+  function applyFilter(f: string) {
+    chips.forEach((c) => c.classList.toggle('active', c.dataset.filter === f));
+    visible = [];
+    cards.forEach((li, i) => {
+      const show = f === 'all' || li.dataset.category!.split(' ').includes(f);
+      li.hidden = !show;
+      if (!show && li.classList.contains('current')) { li.classList.remove('current'); browse(li, false); }
+      if (show) visible.push(i);
+    });
+    if (!wheel()) return;
+    layout();
+    active = -1;
+    slides.forEach((s) => s.classList.remove('on', 'up'));
+    scrollTo({ top: top(), behavior: 'instant' as ScrollBehavior });
+    // the filtered set turns in from below instead of popping into place
+    current = -0.8; target = 0;
+    render();
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function setMode() {
+    work.classList.toggle('is-wheel', !reduce.matches);
+    layout();
+    if (wheel()) {
+      onScroll();
+      current = target;
+      render();
+    } else {
+      cards.forEach((li) => { li.style.visibility = ''; li.style.zIndex = ''; li.style.removeProperty('--s'); li.style.removeProperty('--o'); });
+    }
+  }
+
+  chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter!)));
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { layout(); onScroll(); });
+  reduce.addEventListener('change', setMode);
+  addEventListener('keydown', (e) => {
+    if (!wheel() || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    const y = scrollY - top();
+    if (y < -innerHeight / 2 || y > (visible.length - 1) * step() + 10) return;
+    const next = Math.max(0, Math.round(target)) + (e.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0 || next > visible.length - 1) return;
+    e.preventDefault();
+    go(next);
+  });
+  setMode();
 </script>
 
+<script>
+  /* Home intro: three full screens, one per scroll gesture, then the page scrolls normally.
+     1. the fluff is deleted word by word, "UX designer." holds large, then steps back as the headline
+        rises. It is one timeline: it plays by itself, and scrolling plays it forward faster instead of
+        skipping the screen.
+     2. Not / Rather: the rows come in, then the scroll moves a dot that crosses out each "Not" and
+        melts into a check mark; the screen only turns once every row is done.
+     3. the closing sentence is written in word by word by the scroll; once it is all in the arrow
+        shows, and after a short beat the next scroll moves on to the work.
+     Everything eases the same at 60 and 120 fps. Without JS or with reduced motion (no .intro-play)
+     the three screens are plain sections. */
+  const root = document.documentElement;
+  const playing = root.classList.contains('intro-play');
+  const calm = !playing;
+  if (playing) root.classList.add('intro-run'); // tells the safety net the script started
+  const HEADER = 65; // the sticky top bar
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  // easing toward a target: `perFrame` is the share covered in one 60 fps frame
+  const follow = (perFrame: number, dt: number) => 1 - Math.pow(1 - perFrame, dt / 16.667);
+  const tickMs = (t: number, last: number) => (last ? Math.min(50, t - last) : 16.667);
+  const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+  const outQuint = (x: number) => 1 - (1 - clamp(x)) ** 5;
+  const outCubic = (x: number) => 1 - (1 - clamp(x)) ** 3;
+  const jump = (y: number) => scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+
+  const pages = [...document.querySelectorAll<HTMLElement>('.pg')];
+  const work = document.getElementById('work')!;
+  const iam = document.getElementById('iam')!;
+  const hl = document.getElementById('hl')!;
+  const fluff = [...iam.querySelectorAll<HTMLElement>('.f')];
+  const kept = [...iam.querySelectorAll<HTMLElement>('.w:not(.f)')];
+  const hlWords = [...hl.querySelectorAll<HTMLElement>('.wi')];
+
+  /* ---------- screen 1: one timeline, drawn from a playhead T (ms) ---------- */
+  const F0 = 650, FSTEP = 145, FDUR = 420;                 // each extra word sinks and fades
+  const T1 = F0 + fluff.length * FSTEP + 150, D1 = 620;     // "UX designer." closes the gaps
+  const T2 = T1 + D1 + 480, D2 = 800;                       // it steps back, the headline takes its place
+  // headline words flick in from the left out of a light blur, like an eye skimming; a beat after "We all skim."
+  const H0 = T2 + 120, HSTEP = 85, HDUR = 560, HBEAT = 280, HSPLIT = 3;
+  const hDelay = (i: number) => i * HSTEP + (i >= HSPLIT ? HBEAT : 0);
+  const CUE = T2 + D2 + 800;                                // the "Scroll" hint
+  const END = Math.max(H0 + hDelay(hlWords.length - 1) + HDUR, CUE);
+  const timed = [...fluff, ...kept, ...hlWords];
+  if (playing) timed.forEach((e) => (e.style.transition = 'none')); // the timeline moves them, not CSS
+
+  type Flip = { x: number; y: number; s: number }[];
+  // FLIP: measure, change the layout, and return how far each kept word is from where it was
+  function measureFlip(change: () => void): Flip {
+    const from = kept.map((e) => e.getBoundingClientRect());
+    change();
+    return kept.map((e, i) => {
+      const to = e.getBoundingClientRect();
+      return { x: from[i].left - to.left, y: from[i].top - to.top, s: from[i].width / to.width };
+    });
+  }
+  let T = 0, flip1: Flip | null = null, flip2: Flip | null = null, introDone = false, cueShown = false;
+  function render() {
+    fluff.forEach((f, i) => {
+      const u = outCubic((T - F0 - i * FSTEP) / FDUR);
+      f.style.opacity = String(1 - u);
+      f.style.transform = u ? `translateY(${(u * 0.25).toFixed(3)}em)` : '';
+    });
+    if (T >= T1 && !flip1) { kept.forEach((e) => (e.style.transform = '')); flip1 = measureFlip(() => iam.classList.add('short')); }
+    if (T >= T2 && !flip2) { kept.forEach((e) => (e.style.transform = '')); flip2 = measureFlip(() => { iam.classList.add('small'); hl.classList.add('on'); }); }
+    const fl: [Flip, number, number] | null = flip2 ? [flip2, T - T2, D2] : flip1 ? [flip1, T - T1, D1] : null;
+    if (fl) {
+      const k = 1 - outQuint(fl[1] / fl[2]);
+      kept.forEach((e, i) => {
+        const d = fl[0][i];
+        e.style.transform = k > 0.0005 ? `translate(${(d.x * k).toFixed(2)}px, ${(d.y * k).toFixed(2)}px) scale(${(1 + (d.s - 1) * k).toFixed(4)})` : '';
+      });
+    }
+    if (flip2) hlWords.forEach((w, i) => {
+      const u = outQuint((T - H0 - hDelay(i)) / HDUR);
+      const done = u >= 0.9995;
+      // inline values win over the hidden start state until the word gets .in at the end
+      w.style.opacity = done ? '1' : u.toFixed(3);
+      w.style.transform = done ? 'none' : `translateX(${(-(1 - u) * 0.3).toFixed(3)}em)`;
+      w.style.filter = done ? 'none' : `blur(${((1 - u) * 6).toFixed(2)}px)`;
+    });
+    if (T >= CUE && !cueShown) { cueShown = true; pages[0].querySelector('.cue')!.classList.add('on'); }
+    if (T >= END && !introDone) {
+      introDone = true;
+      hl.querySelectorAll('.wd').forEach((w) => w.classList.add('in'));
+      hl.classList.add('shown'); // landed: the hover on "fluff" may start
+      timed.forEach((e) => (e.style.transition = ''));
+    }
+  }
+  // the playhead: real time plus whatever the scroll has added, eased in
+  let boost = 0, boosted = 0, tLast = 0, iraf = 0, started = false;
+  function play(t: number) {
+    iraf = 0;
+    const dt = tickMs(t, tLast); tLast = t;
+    const add = Math.min((boost - boosted) * follow(0.09, dt), dt * 5); // at most 6x speed, never a jump
+    boosted += add;
+    T = Math.min(END, T + dt + add);
+    render();
+    if (!introDone) iraf = requestAnimationFrame(play);
+  }
+  async function intro() {
+    await Promise.race([document.fonts.ready, wait(1200)]);
+    if (introDone || started) return;
+    started = true;
+    iraf = requestAnimationFrame(play);
+  }
+  // a scroll on screen 1 before the intro is over plays it forward faster (amount in ms of timeline)
+  function rushIntro(ms: number) {
+    if (introDone) return;
+    if (!started) { started = true; if (!iraf) iraf = requestAnimationFrame(play); }
+    boost = Math.min(boosted + (END - T), boost + ms);
+  }
+  function finishIntro() {
+    if (introDone) return;
+    cancelAnimationFrame(iraf); iraf = 0; started = true;
+    T = T1; render(); T = T2; render(); T = END; render(); // run through every step so the layout ends right
+    kept.forEach((e) => (e.style.transform = ''));
+  }
+
+  /* ---------- screen 2: Not / Rather ---------- */
+  const table = document.querySelector<HTMLTableElement>('.contrast')!;
+  const rows = [...table.tBodies[0].rows];
+  const box = pages[1].querySelector<HTMLElement>('.inner')!;
+  const cue2 = pages[1].querySelector<HTMLElement>('.cue')!;
+  table.classList.add('hopping');
+  const BALL = 16, DOT = 0.5;
+  const FACTOR = 1.6; // px of the dot's path per px of wheel
+  const balls = rows.map(() => {
+    const b = document.createElement('span');
+    b.className = 'ball';
+    b.innerHTML = '<svg viewBox="0 0 20 20"><path pathLength="1" d="M5.6 10.4l3 3 5.8-6.4"/></svg>';
+    pages[1].querySelector('.hops')!.append(b);
+    return { el: b, tick: b.querySelector('path') as SVGPathElement };
+  });
+  type Pt = { x: number; y: number };
+  type Seg = { a: Pt; b: Pt; h: number; w: number; s0: number; s1: number; strike?: HTMLElement; last?: boolean };
+  // a row's path: across each "Not" word (drawing its strike), then one arc into the check mark
+  function path(tr: HTMLTableRowElement): Seg[] {
+    const ir = box.getBoundingClientRect();
+    const nots = [...tr.cells[0].querySelectorAll<HTMLElement>('.nw')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el, l: r.left - ir.left - 2, r: r.right - ir.left + 2, y: r.top - ir.top + r.height * 0.56 };
+    });
+    const segs: Seg[] = [{ a: { x: nots[0].l, y: nots[0].y }, b: { x: nots[0].l, y: nots[0].y }, h: 0, w: 14, s0: 0, s1: DOT }];
+    nots.forEach((n, j) => {
+      if (j) {
+        const p = nots[j - 1], a = { x: p.r, y: p.y }, b = { x: n.l, y: n.y };
+        segs.push({ a, b, h: Math.abs(n.y - p.y) > 2 ? 14 : 0, w: Math.max(4, Math.hypot(b.x - a.x, b.y - a.y)), s0: DOT, s1: DOT });
+      }
+      segs.push({ a: { x: n.l, y: n.y }, b: { x: n.r, y: n.y }, h: 0, w: n.r - n.l, s0: DOT, s1: DOT, strike: n.el });
+    });
+    const end = nots[nots.length - 1], first = tr.cells[1].querySelector('.nw')!.getBoundingClientRect();
+    const a = { x: end.r, y: end.y }, b = { x: first.left - ir.left - 15, y: first.top - ir.top + first.height / 2 };
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    segs.push({ a, b, h: 10 + d * 0.14, w: 30 + d * 1.2, s0: DOT, s1: 1, last: true });
+    return segs;
+  }
+  const length = (segs: Seg[]) => segs.reduce((n, s) => n + s.w, 0);
+  function draw(segs: Seg[], ball: (typeof balls)[number], px: number) {
+    let k = 0, rest = px;
+    while (k < segs.length && rest >= segs[k].w) { rest -= segs[k].w; k++; }
+    segs.forEach((s, i) => s.strike?.style.setProperty('--s', String(i < k ? 1 : i === k ? clamp(rest / s.w) : 0)));
+    let x: number, y: number, sc: number, tick = 0;
+    if (k >= segs.length) { ({ x, y } = segs[segs.length - 1].b); sc = 1; tick = 1; }
+    else {
+      const s = segs[k], u = rest / s.w, m = s.h ? ease(u) : u;
+      x = s.a.x + (s.b.x - s.a.x) * m;
+      y = s.a.y + (s.b.y - s.a.y) * m - s.h * 4 * m * (1 - m);
+      sc = s.s0 + (s.s1 - s.s0) * ease(u);
+      if (s.last) tick = clamp((u - 0.6) / 0.4);
+    }
+    ball.el.style.opacity = '1';
+    ball.el.style.transform = `translate(${(x - BALL / 2).toFixed(2)}px, ${(y - BALL / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+    ball.tick.style.strokeDashoffset = String(1 - tick);
+    // at the end the dot melts away and only the check mark is left
+    ball.el.style.backgroundColor = tick > 0 ? `color-mix(in srgb, var(--accent) ${Math.round((1 - clamp(tick * 1.4)) * 100)}%, transparent)` : '';
+  }
+
+  let plans: Seg[][] | null = null, totalP = 0, P = 0, goalP = 0, sraf = 0, sLast = 0;
+  function measureRows() {
+    const keep = totalP ? P / totalP : 0, keepGoal = totalP ? goalP / totalP : 0;
+    plans = rows.map(path);
+    totalP = plans.reduce((n, segs) => n + length(segs), 0);
+    P = keep * totalP; goalP = keepGoal * totalP;
+    drawAll();
+  }
+  function drawAll() {
+    if (!plans) return;
+    let off = 0;
+    plans.forEach((segs, i) => {
+      const len = length(segs), here = P - off;
+      if (here <= 0) { balls[i].el.style.opacity = '0'; segs.forEach((s) => s.strike?.style.setProperty('--s', '0')); }
+      else draw(segs, balls[i], Math.min(len, here));
+      off += len;
+    });
+    cue2.classList.toggle('on', goalP < 1);
+  }
+  function scrubLoop(t: number) {
+    sraf = 0;
+    const dt = tickMs(t, sLast); sLast = t;
+    P += (goalP - P) * follow(0.13, dt);
+    if (Math.abs(goalP - P) < 0.3) P = goalP;
+    drawAll();
+    if (P !== goalP) sraf = requestAnimationFrame(scrubLoop); else sLast = 0;
+  }
+  // true when the dot used up the gesture, false when the gesture should turn the screen
+  function scrub(delta: number) {
+    if (!plans) return true; // rows still coming in
+    if ((delta > 0 && goalP >= totalP - 0.5) || (delta < 0 && goalP <= 0.5)) return false;
+    goalP = Math.max(0, Math.min(totalP, goalP + delta * FACTOR));
+    if (!sraf) sraf = requestAnimationFrame(scrubLoop);
+    return true;
+  }
+  let contrastStarted = false, rowsDone = false;
+  const completeRows = () => { if (plans) { goalP = P = totalP; drawAll(); } };
+  // done: show the finished state at once (the page was opened further down, or motion is reduced)
+  async function contrast(done = false) {
+    if (done) rowsDone = true;
+    if (contrastStarted) { if (rowsDone) completeRows(); return; }
+    contrastStarted = true;
+    const all = [table.tHead!.rows[0], ...rows];
+    all.forEach((tr, i) => {
+      if (rowsDone) tr.style.transition = 'none'; // nothing may still be moving when the rows are measured
+      else tr.style.transitionDelay = `${150 + i * 110}ms`;
+      tr.classList.add('in');
+    });
+    if (!rowsDone) await wait(150 + all.length * 110 + 850); // until the rows have fully settled
+    measureRows();
+    if (rowsDone) completeRows();
+  }
+  addEventListener('resize', () => { if (plans) measureRows(); });
+  document.fonts.ready.then(() => { if (plans) measureRows(); }); // a late font changes where the words are
+
+  /* ---------- screen 3: the sentence, written in by the scroll ---------- */
+  const p3 = pages[2], cue3 = p3.querySelector<HTMLElement>('.cue');
+  const sayWords = [...p3.querySelectorAll<HTMLElement>('.say .wi')];
+  const SAY_RATE = 0.024;                  // words per px of wheel: about 8 notches for the whole sentence
+  const SAY_TOTAL = sayWords.length + 2.2; // room for the last words to finish
+  const HOLD = 300;                        // ms the finished sentence stays before a scroll may move on
+  let Q = 0, goalQ = 0, qraf = 0, qLast = 0, doneAt = 0, sayPlayed = false;
+  function drawSay() {
+    sayWords.forEach((w, i) => {
+      const t = clamp((Q - i) / 3.2); // each word comes in over about three words of scroll, so they flow into each other
+      w.style.setProperty('--p', (t * t * (3 - 2 * t)).toFixed(4));
+      w.style.filter = t >= 1 ? 'none' : ''; // a finished word is plain, crisp text again
+    });
+    cue3?.classList.toggle('on', goalQ < 0.5);
+  }
+  // the arrow shows as soon as the last word is all but in, not after the slow tail of the easing
+  function settled() {
+    const full = Q >= SAY_TOTAL - 0.45;
+    if (full && !doneAt) { doneAt = performance.now(); p3.classList.add('arrived'); }
+    else if (!full && doneAt) { doneAt = 0; p3.classList.remove('arrived'); }
+  }
+  function sayLoop(t: number) {
+    qraf = 0;
+    const dt = tickMs(t, qLast); qLast = t;
+    Q += (goalQ - Q) * follow(0.075, dt); // a soft follow, so wheel notches blur into one motion
+    if (Math.abs(goalQ - Q) < 0.001) Q = goalQ;
+    drawSay();
+    settled();
+    if (Q !== goalQ) qraf = requestAnimationFrame(sayLoop); else qLast = 0;
+  }
+  // true when the sentence used up the gesture, false when the gesture should turn the screen
+  function sayScrub(delta: number) {
+    if (delta > 0 && goalQ >= SAY_TOTAL - 0.01) return !doneAt || performance.now() - doneAt < HOLD; // still holding
+    if (delta < 0 && goalQ <= 0.01) return false;
+    goalQ = Math.max(0, Math.min(SAY_TOTAL, goalQ + delta * SAY_RATE));
+    if (!qraf) qraf = requestAnimationFrame(sayLoop);
+    return true;
+  }
+  // whole: show the finished sentence at once (coming back up from the work, or motion is reduced)
+  function closing(whole = false) {
+    if (whole) {
+      sayPlayed = true;
+      goalQ = Q = SAY_TOTAL; drawSay();
+      if (!doneAt) doneAt = performance.now() - HOLD;
+      p3.classList.add('arrived');
+      return;
+    }
+    if (sayPlayed) return;
+    sayPlayed = true;
+    goalQ = 2.4; // the first word comes in by itself, as a hint of what scrolling does
+    if (!qraf) qraf = requestAnimationFrame(sayLoop);
+  }
+
+  /* ---------- the pager ---------- */
+  const dotEls = [...document.querySelectorAll<HTMLButtonElement>('.dots button')];
+  const inners = pages.map((p) => p.querySelector<HTMLElement>('.inner')!);
+  const LAST = pages.length; // the work
+  const stop = (i: number) => Math.max(0, (i < LAST ? pages[i] : work).getBoundingClientRect().top + scrollY - HEADER);
+  let idx = 0, cameFrom = 0, busy = false;
+  const setFree = (free: boolean) => { root.classList.toggle('locked', !free); root.classList.toggle('free', free); };
+  function arrive(i: number) {
+    dotEls.forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i >= 1) finishIntro();
+    if (i === 1) contrast();
+    if (i === 2) closing(cameFrom === LAST);
+    if (i === LAST) { contrast(true); closing(true); }
+  }
+  // while moving between screens the old one drifts up and fades and the new one rises in
+  function parallax() {
+    const vh = innerHeight;
+    inners.forEach((el, i) => {
+      const p = (scrollY - stop(i)) / vh;
+      if (Math.abs(p) > 1.3) return;
+      if (Math.abs(p) < 0.002) { el.style.transform = ''; el.style.opacity = ''; return; } // at rest: crisp text, no half pixels
+      el.style.transform = `translateY(${(p * 38).toFixed(2)}vh)`;
+      el.style.opacity = String(1 - clamp(Math.abs(p) * 1.25));
+    });
+  }
+  function go(i: number) {
+    i = Math.max(0, Math.min(LAST, i));
+    if (busy || i === idx) return;
+    busy = true;
+    if (i < LAST) setFree(false);
+    dotEls.forEach((d, j) => d.classList.toggle('on', j === i));
+    const from = scrollY, to = stop(i), t0 = performance.now(), dur = 1050;
+    const step = (t: number) => {
+      const u = clamp((t - t0) / dur);
+      jump(from + (to - from) * (u < 0.5 ? 8 * u ** 4 : 1 - (-2 * u + 2) ** 4 / 2)); // quart in-out
+      parallax(); // in the same frame as the scroll, so the text never trails a frame behind
+      if (u < 1) return requestAnimationFrame(step);
+      cameFrom = idx; idx = i; busy = false;
+      if (i === LAST) setFree(true);
+      arrive(i);
+    };
+    requestAnimationFrame(step);
+  }
+  // let the page go: used for links into the page below, and when it loads with one
+  function release() {
+    idx = cameFrom = LAST; busy = false;
+    setFree(true);
+    arrive(LAST);
+  }
+
+  if (calm) {
+    // plain sections: everything in its final state
+    introDone = true;
+    contrast(true);
+    closing(true);
+  } else {
+    drawSay();
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    // jump straight to something below the intro (no smooth scroll through the screens)
+    const below = (hash: string) => {
+      const t = hash ? document.querySelector<HTMLElement>(hash) : null;
+      return t && t.getBoundingClientRect().top + scrollY >= stop(LAST) - 1 ? t : null;
+    };
+    const land = (t: HTMLElement) => { finishIntro(); release(); jump(Math.max(stop(LAST), t.getBoundingClientRect().top + scrollY - HEADER)); parallax(); };
+    const target = below(location.hash);
+    if (target) land(target);
+    else { jump(0); setFree(false); arrive(0); intro(); }
+    addEventListener('scroll', parallax, { passive: true });
+
+    // one gesture = one screen; what is left of the gesture that turned it (trackpad momentum) is ignored
+    let spent = false, turned = false, lastWheel = 0;
+    const atWorkTop = () => scrollY <= stop(LAST) + 2;
+    const owned = (up: boolean) => !(idx === LAST && !busy) || (up && atWorkTop());
+    addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return; // pinch to zoom
+      const now = performance.now();
+      if (now - lastWheel > 200) spent = turned = false;
+      lastWheel = now;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      if (!owned(dy < 0)) return; // normal scrolling below
+      e.preventDefault();
+      if (busy || turned) return;
+      if (idx === 0 && !introDone) { if (dy > 0) rushIntro(Math.min(dy, 150) * 6); spent = true; return; } // scrolling plays the intro out, it does not skip it
+      if (idx === 1 && scrub(dy)) { spent = true; return; } // the same gesture can't also turn the screen
+      if (idx === 2 && sayScrub(dy)) { spent = true; return; }
+      if (spent || Math.abs(dy) < 6) return;
+      spent = turned = true;
+      go(idx + (dy > 0 ? 1 : -1));
+    }, { passive: false });
+
+    let ty: number | null = null, tlast = 0, tspent = false, tturned = false;
+    addEventListener('touchstart', (e) => { ty = tlast = e.touches[0].clientY; tspent = tturned = false; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (ty === null) return;
+      const y = e.touches[0].clientY, dy = ty - y, step = tlast - y; // > 0: finger moves up, page goes down
+      tlast = y;
+      if (!owned(dy < 0)) return;
+      e.preventDefault();
+      if (busy || tturned) return;
+      if (idx === 0 && !introDone) { if (step > 0) rushIntro(step * 9); tspent = true; return; }
+      if (idx === 1 && step && scrub(step * 1.5)) { tspent = true; return; }
+      if (idx === 2 && step && sayScrub(step * 1.5)) { tspent = true; return; }
+      if (tspent || Math.abs(dy) < 36) return;
+      tspent = tturned = true;
+      go(idx + (dy > 0 ? 1 : -1));
+    }, { passive: false });
+    addEventListener('touchend', () => { ty = null; }, { passive: true });
+
+    addEventListener('keydown', (e) => {
+      const next = ['ArrowDown', 'PageDown', ' '].includes(e.key), prev = ['ArrowUp', 'PageUp'].includes(e.key);
+      if ((!next && !prev) || e.metaKey || e.ctrlKey || e.altKey || !owned(prev)) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, button, a') && e.key === ' ') return;
+      e.preventDefault();
+      if (busy) return;
+      if (idx === 0 && !introDone) { if (next) rushIntro(700); return; }
+      if (idx === 1 && scrub((next ? 1 : -1) * 120)) return;
+      if (idx === 2 && sayScrub((next ? 1 : -1) * 120)) return;
+      go(idx + (next ? 1 : -1));
+    });
+    dotEls.forEach((d, j) => d.addEventListener('click', () => go(j)));
+
+    // momentum carrying the page back above the work hands it to the pager
+    addEventListener('scroll', () => { if (idx === LAST && !busy && scrollY < stop(LAST) - 4) go(LAST - 1); }, { passive: true });
+    addEventListener('resize', () => {
+      if (!introDone && (flip1 || flip2)) finishIntro(); // the measured moves no longer fit the new layout
+      if (!busy && idx < LAST) { jump(stop(idx)); parallax(); }
+    });
+    // links to something below the intro (Work, About) let the page go first
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
+      if (!a || a.pathname !== location.pathname) return;
+      const t = below(a.hash);
+      if (!t) return;
+      e.preventDefault();
+      land(t);
+      history.pushState(null, '', a.hash);
+    }, true);
+    // the address changed to something below the intro (back / forward, or typed in): let the page go as well
+    addEventListener('hashchange', () => { const t = below(location.hash); if (t && idx < LAST) land(t); });
+  }
+
+  /* ---------- "fluff" swells under the cursor ----------
+     Only the letters of "fluff". Transform + colour only, eased every frame, so nothing reflows. */
+  if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const puffy = [...hl.querySelectorAll<HTMLElement>('.fluffy .c')].filter((c) => c.textContent !== '.');
+    const now = puffy.map(() => 0), want = puffy.map(() => 0), tall = puffy.map(() => 100);
+    let praf = 0, pLast = 0;
+    const tick = (t: number) => {
+      praf = 0;
+      let moving = false;
+      const dt = tickMs(t, pLast); pLast = t;
+      puffy.forEach((c, i) => {
+        now[i] += (want[i] - now[i]) * follow(0.16, dt);
+        if (Math.abs(want[i] - now[i]) < 0.002) now[i] = want[i]; else moving = true;
+        const f = now[i], h = tall[i];
+        c.style.transform = f ? `translateY(${(-f * h * 0.12).toFixed(2)}px) scale(${(1 + f * 0.4).toFixed(4)})` : '';
+        c.style.color = f ? `color-mix(in srgb, var(--accent) ${Math.round(Math.min(1, f * 1.4) * 100)}%, var(--ink))` : '';
+      });
+      if (moving) praf = requestAnimationFrame(tick); else pLast = 0;
+    };
+    const kick = () => { if (!praf) praf = requestAnimationFrame(tick); };
+    pages[0].addEventListener('pointermove', (e) => {
+      if (!hl.classList.contains('shown')) return;
+      puffy.forEach((c, i) => {
+        const r = c.getBoundingClientRect(), k = 1 + now[i] * 0.4; // undo the letter's own growth, so it does not chase itself
+        const hgt = r.height / k, x = r.left + r.width / 2, y = r.top + r.height / 2 + now[i] * hgt * 0.12;
+        tall[i] = hgt;
+        want[i] = Math.max(0, 1 - Math.hypot(x - e.clientX, (y - e.clientY) * 1.2) / (hgt * 1.5)) ** 1.6;
+      });
+      kick();
+    });
+    pages[0].addEventListener('pointerleave', () => { want.fill(0); kick(); });
+  }
+</script>
+
+<script>
+  /* Decoration behind the page, two layers:
+     - a faint dot grid: the dots step aside around the cursor and drift a little with its motion
+     - over it, two large soft blobs of colour: the cursor stirs them like liquid (a trail of motion
+       that drifts along with itself and fades), opens a light bubble where it moves fast, and pushes
+       the blobs around; they glide, stay where they end up and shove each other aside.
+     WebGL2. On touch screens the blobs only breathe; with reduced motion everything is still;
+     without WebGL2 there is just the plain background. The blobs fade out as the work scrolls in. */
+  const HEADER = 65;
+  const DOTS = [226 / 255, 222 / 255, 222 / 255];       // #E2DEDE
+  const BLOB_A = [238 / 255, 169 / 255, 240 / 255];     // #EEA9F0, by the left edge
+  const BLOB_B = [224 / 255, 74 / 255, 37 / 255];       // #E04A25, by the right edge
+  const STRENGTH = 0.62;                                // how opaque the blobs are
+  const live = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stir = live && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  // easing toward a target: `perFrame` is the share covered in one 60 fps frame
+  const follow = (perFrame: number, dt: number) => 1 - Math.pow(1 - perFrame, dt / 16.667);
+  const tickMs = (t: number, last: number) => (last ? Math.min(50, t - last) : 16.667);
+
+  const VERT = `#version 300 es
+    in vec2 p; out vec2 uv;
+    void main() { uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+  // the trail of motion the cursor leaves: carried along by itself, then fading
+  const SIM = `#version 300 es
+    precision highp float;
+    in vec2 uv; out vec4 o;
+    uniform sampler2D prev; uniform vec2 mouse, vel; uniform float aspect, radius, fade;
+    vec2 dec(vec4 c) { return c.rg * 2. - 1.; }
+    void main() {
+      vec2 v = dec(texture(prev, uv));
+      v = dec(texture(prev, uv - v * .015)) * fade;
+      vec2 d = uv - mouse; d.x *= aspect;
+      v += vel * exp(-dot(d, d) / radius);
+      v = clamp(v, -1., 1.);
+      if (length(v) < .012) v = vec2(0.);               // settle completely
+      o = vec4(v * .5 + .5, 0., 1.);
+    }`;
+
+  type Target = { tex: WebGLTexture; fb: WebGLFramebuffer };
+  // the bits of WebGL both layers need: programs, cached uniforms, the two trail textures
+  function kit(gl: WebGL2RenderingContext) {
+    const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const names = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+    const program = (frag: string) => {
+      const p = gl.createProgram()!;
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, frag));
+      gl.bindAttribLocation(p, 0, 'p');
+      gl.linkProgram(p);
+      names.set(p, new Map());
+      return p;
+    };
+    const u = (p: WebGLProgram, n: string) => {
+      const m = names.get(p)!;
+      if (!m.has(n)) m.set(n, gl.getUniformLocation(p, n));
+      return m.get(n)!;
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); // one big triangle
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const half = !!gl.getExtension('EXT_color_buffer_float');
+    const target = (w: number, h: number): Target => {
+      const tex = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
+        half ? new Uint16Array(w * h * 4).fill(0x3800) : new Uint8Array(w * h * 4).fill(128)); // 0.5 = no motion
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fb = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { tex, fb };
+    };
+    // a fresh pair of trail textures, a quarter of the screen (the motion is soft, that is plenty)
+    let trail: Target[] = [], sw = 1, sh = 1;
+    const fit = () => {
+      sw = Math.max(1, Math.round(innerWidth / 4)); sh = Math.max(1, Math.round(innerHeight / 4));
+      trail.forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); });
+      trail = [target(sw, sh), target(sw, sh)];
+    };
+    const sim = program(SIM);
+    // one step of the trail: the cursor at (x, y) css px adds its motion (vx, vy)
+    const advance = (x: number, y: number, vx: number, vy: number, splat: number, fade: number, dt: number) => {
+      gl.useProgram(sim);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, trail[1].fb);
+      gl.viewport(0, 0, sw, sh);
+      gl.bindTexture(gl.TEXTURE_2D, trail[0].tex);
+      gl.uniform1i(u(sim, 'prev'), 0);
+      gl.uniform2f(u(sim, 'mouse'), x / innerWidth, 1 - y / innerHeight);
+      gl.uniform2f(u(sim, 'vel'), x >= 0 ? vx : 0, x >= 0 ? vy : 0);
+      gl.uniform1f(u(sim, 'aspect'), innerWidth / innerHeight);
+      gl.uniform1f(u(sim, 'radius'), (splat / innerHeight) ** 2);
+      gl.uniform1f(u(sim, 'fade'), Math.pow(fade, dt / 16.667));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      trail.reverse();
+    };
+    // draw to the screen with `show`, reading the trail
+    const present = (show: WebGLProgram, w: number, h: number) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
+      gl.bindTexture(gl.TEXTURE_2D, trail[0].tex);
+      gl.uniform1i(u(show, 'trail'), 0);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    return { program, u, fit, advance, present };
+  }
+  const glOptions = { alpha: true, antialias: false, premultipliedAlpha: true };
+
+  /* ---------- the dot grid ---------- */
+  const field = document.querySelector<HTMLCanvasElement>('.field')!;
+  const gl = field.getContext('webgl2', glOptions);
+  if (gl) {
+    const GAP = 22;        // px between dots
+    const PUSH = 26;       // px the dots drift with the motion at full strength
+    const REACH = 22;      // px the dots step aside right next to the cursor
+    const SPLAT = 110;     // px radius of the cursor's touch
+    const FADE = 0.962;    // how much of the motion is left after one 60 fps frame
+    const k = kit(gl);
+    const show = k.program(`#version 300 es
+      precision highp float;
+      in vec2 uv; out vec4 o;
+      uniform sampler2D trail; uniform float dpr, gap, push, reach, near; uniform vec2 hand; uniform vec3 ink;
+      vec2 dec(vec4 c) { return c.rg * 2. - 1.; }
+      float dot1(vec2 px) {
+        vec2 g = mod(px, gap) - gap * .5;
+        return 1. - smoothstep(.9, 2., length(g));
+      }
+      void main() {
+        vec2 v = dec(texture(trail, uv));
+        vec2 px = gl_FragCoord.xy / dpr;
+        vec2 d = px - hand;                             // the dots step aside around the cursor
+        float r = length(d);
+        vec2 away = r > .001 ? d / r * reach * exp(-r * r / 9000.) * near : vec2(0.);
+        float a = dot1(px - v * push - away);           // and drift a little with the motion
+        o = vec4(ink * a, a);
+      }`);
+    let dpr = 1, mx = -1, my = -1, vx = 0, vy = 0, raf = 0, quiet = 0, last = 0;
+    let hx = -999, hy = -999, near = 0; // eased cursor position, and how present it is (0..1)
+    const paint = () => {
+      gl.useProgram(show);
+      gl.uniform1f(k.u(show, 'dpr'), dpr);
+      gl.uniform1f(k.u(show, 'gap'), GAP);
+      gl.uniform1f(k.u(show, 'push'), PUSH);
+      gl.uniform1f(k.u(show, 'reach'), REACH);
+      gl.uniform1f(k.u(show, 'near'), near);
+      gl.uniform3fv(k.u(show, 'ink'), DOTS);
+      gl.uniform2f(k.u(show, 'hand'), hx, innerHeight - hy);
+      k.present(show, field.width, field.height);
+    };
+    const size = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      field.width = Math.round(innerWidth * dpr);
+      field.height = Math.round(innerHeight * dpr);
+      k.fit();
+      paint();
+    };
+    const frame = (t: number) => {
+      raf = 0;
+      const dt = tickMs(t, last); last = t;
+      if (mx >= 0) { if (hx < -900) { hx = mx; hy = my; } const f = follow(0.2, dt); hx += (mx - hx) * f; hy += (my - hy) * f; }
+      near += ((mx >= 0 ? 1 : 0) - near) * follow(0.08, dt);
+      k.advance(mx, my, vx, vy, SPLAT, FADE, dt);
+      vx = vy = 0;
+      paint();
+      quiet += dt;
+      if (quiet < 3400) raf = requestAnimationFrame(frame); else last = 0; // runs only while something is still moving
+    };
+    const wake = () => { quiet = 0; if (!raf) raf = requestAnimationFrame(frame); };
+    size();
+    addEventListener('resize', size);
+    if (stir) {
+      addEventListener('pointermove', (e) => {
+        if (mx >= 0) {
+          const c = (v: number) => Math.max(-1, Math.min(1, v));
+          vx = c(vx + (e.clientX - mx) * 0.018);
+          vy = c(vy - (e.clientY - my) * 0.018);
+        }
+        mx = e.clientX; my = e.clientY;
+        wake();
+      }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { mx = my = -1; wake(); });
+    }
+  }
+
+  /* ---------- the two blobs ---------- */
+  const swirl = document.querySelector<HTMLCanvasElement>('.swirl')!;
+  const g2 = swirl.getContext('webgl2', glOptions);
+  if (g2) {
+    const PUSH = 90, SPLAT = 140, FADE = 0.965;
+    const k = kit(g2);
+    const show = k.program(`#version 300 es
+      precision highp float;
+      in vec2 uv; out vec4 o;
+      uniform sampler2D trail; uniform vec2 res; uniform float t, push, strength;
+      uniform vec3 b0, b1, c0, c1, cur;
+      float smax(float a, float b, float k) { float h = clamp(.5 - .5 * (b - a) / k, 0., 1.); return mix(b, a, h) + k * h * (1. - h); }
+      vec2 dec(vec4 c) { return c.rg * 2. - 1.; }
+      float shape(vec2 p, vec3 b, float ph) {
+        vec2 d = p - b.xy; float a = atan(d.y, d.x);
+        float wob = .045 * sin(a * 3. + t * .35 + ph) + .03 * sin(a * 5. - t * .27 + ph * 2.) + .02 * sin(a * 2. + t * .2);
+        return length(d) - b.z * (1. + wob);
+      }
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      // colour and coverage of the two blobs at one point (css px, y down)
+      vec4 paint(vec2 p) {
+        float dc = length(p - cur.xy) - cur.z;          // the light bubble the cursor opens
+        float d0 = smax(shape(p, b0, 0.), -dc, 50.), d1 = smax(shape(p, b1, 2.1), -dc, 50.), soft = 34.;
+        float a0 = 1. - smoothstep(-soft, soft * .4, d0), a1 = 1. - smoothstep(-soft, soft * .4, d1);
+        float w = smoothstep(-10., 10., d0 - d1);
+        a0 *= 1. - w * a1; a1 *= 1. - (1. - w) * a0;
+        vec3 k0 = mix(c0, vec3(1.), .35 * smoothstep(b0.z, 0., length(p - b0.xy + b0.z * vec2(.35))));
+        vec3 k1 = mix(c1, vec3(1.), .35 * smoothstep(b1.z, 0., length(p - b1.xy + b1.z * vec2(.35))));
+        float a = a0 + a1;
+        return vec4(a > 0. ? (k0 * a0 + k1 * a1) / a : vec3(0.), clamp(a, 0., 1.));
+      }
+      void main() {
+        vec2 p = vec2(uv.x, 1. - uv.y) * res;           // css px, y down
+        vec2 v = dec(texture(trail, uv)); v.y = -v.y;    // the trail is y up
+        vec2 off = v * push;
+        // the colour is fetched from upstream along the flow, over a short stretch, so it smears like
+        // paint; samples are weighted by how much paint they hold, so the edge never goes grey
+        vec3 rgb = vec3(0.); float cov = 0.;
+        for (int i = 0; i < 6; i++) { vec4 q = paint(p - off * (.3 + .7 * float(i) / 5.)); rgb += q.rgb * q.a; cov += q.a; }
+        vec3 col = cov > .0001 ? rgb / cov : vec3(1.);
+        col += (hash(gl_FragCoord.xy) - .5) * .045;      // still paper grain
+        float a = cov / 6. * strength;
+        o = vec4(col * a, a);
+      }`);
+
+    // the blobs float freely: pushed by the cursor, gliding to rest, kept on screen by soft walls
+    let W = innerWidth, H = innerHeight;
+    const radius = (size: number) => size * Math.max(Math.min(W, H), Math.min(W, 1100) * 0.7);
+    const blobs = [{ at: [0.04, 0.3], size: 0.42 }, { at: [0.98, 0.75], size: 0.46 }]
+      .map((b) => ({ size: b.size, X: b.at[0] * W, Y: b.at[1] * H, vx: 0, vy: 0, R: radius(b.size) }));
+    let sx = -1, sy = -1, svx = 0, svy = 0;   // the cursor, and its motion for the trail
+    let mvx = 0, mvy = 0;                     // its motion for pushing the blobs
+    let bx = -999, by = -999, br = -60, blx = -1, bly = -1, bspeed = 0; // the cursor bubble
+    function physics(dt: number) {
+      const f = dt / 16.667; // 1 at 60 fps, 0.5 at 120
+      blobs.forEach((b) => {
+        if (sx >= 0) {
+          const d = Math.hypot(b.X - sx, b.Y - sy);
+          if (d < b.R) { const depth = 1.4 - d / b.R; b.vx += mvx * 0.03 * depth * f; b.vy += mvy * 0.03 * depth * f; } // stronger nearer the middle
+        }
+        const drag = Math.pow(0.93, f);
+        b.vx *= drag; b.vy *= drag;
+        const m = b.R * 0.15; // at most a little over half the blob may leave the screen
+        if (b.X < -m) b.vx += (-m - b.X) * 0.01 * f; if (b.X > W + m) b.vx -= (b.X - W - m) * 0.01 * f;
+        if (b.Y < -m) b.vy += (-m - b.Y) * 0.01 * f; if (b.Y > H + m) b.vy -= (b.Y - H - m) * 0.01 * f;
+        b.X += b.vx * f; b.Y += b.vy * f;
+      });
+      // the two never overlap: they shove each other apart (the bigger one moves less)
+      const [A, B] = blobs;
+      let nx = B.X - A.X, ny = B.Y - A.Y;
+      const d = Math.hypot(nx, ny) || 1, touch = A.R + B.R - d;
+      nx /= d; ny /= d;
+      if (touch > 0) {
+        const ma = A.R * A.R, mb = B.R * B.R, sa = mb / (ma + mb), sb = ma / (ma + mb), push = touch * follow(0.25, dt);
+        A.X -= nx * push * sa; A.Y -= ny * push * sa;
+        B.X += nx * push * sb; B.Y += ny * push * sb;
+        const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny; // closing speed
+        if (rel < 0) { A.vx += nx * rel * sa; A.vy += ny * rel * sa; B.vx -= nx * rel * sb; B.vy -= ny * rel * sb; }
+      }
+      mvx *= Math.pow(0.5, f); mvy *= Math.pow(0.5, f);
+      // the bubble follows the cursor a little behind, opens with speed, heals when the cursor rests
+      const raw = blx >= 0 && sx >= 0 ? Math.hypot(sx - blx, sy - bly) * (16.667 / dt) : 0;
+      bspeed += (raw - bspeed) * follow(0.3, dt);
+      blx = sx; bly = sy;
+      if (sx >= 0) { if (bx < -900) { bx = sx; by = sy; } const g = follow(0.25, dt); bx += (sx - bx) * g; by += (sy - by) * g; }
+      const want = sx >= 0 && bspeed > 0.6 ? 24 + Math.min(bspeed, 45) * 2.4 : -60;
+      br += (want - br) * follow(want > br ? 0.2 : 0.05, dt);
+    }
+    const paint = (t: number) => {
+      const [A, B] = blobs;
+      g2.useProgram(show);
+      g2.uniform2f(k.u(show, 'res'), innerWidth, innerHeight);
+      g2.uniform1f(k.u(show, 't'), live ? t / 1000 : 0);
+      g2.uniform1f(k.u(show, 'push'), PUSH);
+      // leaving for the work they shrink into themselves and thin out; coming back they grow again
+      const e = vis * vis * (3 - 2 * vis), grow = 0.92 * (0.35 + 0.65 * e);
+      g2.uniform1f(k.u(show, 'strength'), STRENGTH * e);
+      g2.uniform3f(k.u(show, 'b0'), A.X, A.Y, A.R * grow);
+      g2.uniform3f(k.u(show, 'b1'), B.X, B.Y, B.R * grow);
+      g2.uniform3fv(k.u(show, 'c0'), BLOB_A);
+      g2.uniform3fv(k.u(show, 'c1'), BLOB_B);
+      g2.uniform3f(k.u(show, 'cur'), bx, by, br);
+      k.present(show, swirl.width, swirl.height);
+    };
+    // the blobs belong to the intro: as the work scrolls in over the last screen they shrink and
+    // fade away. `shown` is where the scroll says they should be, `vis` follows it softly, so the
+    // change keeps flowing for a moment after the scroll has stopped instead of cutting off.
+    const workEl = document.getElementById('work');
+    let shown = 1, vis = 1;
+    const veil = () => {
+      const room = Math.max(1, innerHeight - HEADER);
+      shown = workEl ? clamp(((workEl.getBoundingClientRect().top - HEADER) / room) * 1.15) : 1;
+      if (!live) { vis = shown; paint(0); } // no animation loop: follow the scroll directly
+    };
+    const size = () => {
+      const kx = innerWidth / W, ky = innerHeight / H;
+      W = innerWidth; H = innerHeight;
+      blobs.forEach((b) => { b.X *= kx; b.Y *= ky; b.R = radius(b.size); });
+      swirl.width = W; swirl.height = H; // soft shapes: one pixel per css pixel is enough
+      k.fit();
+      veil();
+      if (live) vis = shown;
+      paint(performance.now());
+    };
+    size();
+    addEventListener('resize', size);
+    addEventListener('scroll', veil, { passive: true });
+    if (stir) {
+      addEventListener('pointermove', (e) => {
+        if (sx >= 0) {
+          const dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy), c = (v: number) => Math.max(-1, Math.min(1, v));
+          svx = c(svx + dx * 0.016); svy = c(svy - dy * 0.016);
+          const j = l > 60 ? 60 / l : 1; // a jump (the pointer re-entering the window) is not a push
+          mvx = Math.max(-120, Math.min(120, mvx + dx * j)); mvy = Math.max(-120, Math.min(120, mvy + dy * j));
+        }
+        sx = e.clientX; sy = e.clientY;
+      }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { sx = sy = -1; });
+    }
+    if (live) {
+      let last = 0;
+      const loop = (t: number) => {
+        if (shown > 0 || vis > 0.002) {
+          const dt = tickMs(t, last); last = t;
+          vis += (shown - vis) * follow(shown < vis ? 0.07 : 0.05, dt);
+          if (Math.abs(shown - vis) < 0.001) vis = shown;
+          if (stir) { physics(dt); k.advance(sx, sy, svx, svy, SPLAT, FADE, dt); svx = svy = 0; }
+          paint(t);
+        } else { last = 0; mvx = mvy = svx = svy = 0; } // out of sight: nothing to draw, and no push saved up for later
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+  }
+</script>
 <style>
-  .intro { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem); }
-  .intro h1 { font-size: clamp(2.3rem, 5.6vw, 5rem); max-width: 18ch; }
-  .intro p { color: var(--muted); font-size: 1.1rem; margin: 1.5rem 0 0; }
+  /* behind everything: the dot grid, and over it the two blobs of colour the mouse stirs */
+  .field, .swirl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+  /* The intro: three screens. Hidden start states only apply while it plays (.intro-play on <html>),
+     so without JS or with reduced motion everything shows in its final state. */
+  .intro { --ease: cubic-bezier(.22,1,.36,1); }
+  :global(html.locked) { overflow: hidden; }
+  :global(html.intro-play) { scrollbar-gutter: stable; } /* no sideways jump when the scrollbar comes and goes */
+  .pg { min-height: calc(100vh - 65px); min-height: calc(100svh - 65px); display: flex; align-items: center; position: relative; padding-block: 2.5rem; }
+  :global(.intro-play) .pg { height: calc(100vh - 65px); height: calc(100svh - 65px); }
+  .inner { position: relative; padding-right: clamp(0rem, 3vw, 2.5rem); will-change: transform, opacity; }
+
+  /* 1. "<fluff> UX designer <fluff>." large, then the small grey line above the headline */
+  .iam { margin: 0 0 1rem; color: var(--muted); font-size: clamp(1.1rem, 1.8vw, 1.45rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; transition: color .9s var(--ease); }
+  :global(.intro-play) .iam:not(.small) { font-family: 'Uncut Sans', 'Inter Tight', sans-serif; color: var(--ink); font-size: clamp(2.2rem, 5.8vw, 5.4rem); letter-spacing: -0.025em; line-height: 1.08; max-width: 16ch; text-wrap: balance; margin: 0; }
+  .iam .w { display: inline-block; margin-right: .24em; white-space: nowrap; transform-origin: 0 0; }
+  .iam .dot { margin-left: -.24em; }
+  .iam .f { display: none; }
+  :global(.intro-play) .iam .f { display: inline-block; }
+  :global(.intro-play) .iam.short .f { display: none; }
+
+  .hl { margin: 0; font-size: clamp(3.4rem, 10.5vw, 9.6rem); line-height: .98; letter-spacing: -0.03em; }
+  :global(.intro-play) .hl:not(.on) { display: none; }
+  .hl .wd { display: inline-block; white-space: nowrap; }
+  .hl .wi { display: inline-block; transition: transform 1s var(--ease); }
+  :global(.intro-play) .hl .wd:not(.in) .wi { opacity: 0; transform: translateX(-.3em); filter: blur(6px); }
+  .hl .fluffy { font-weight: 700; }
+  .hl .c { display: inline-block; transform-origin: 50% 85%; }
+
+  .cue { position: absolute; left: 50%; bottom: 1.75rem; translate: -50% 0; font-size: .8rem; color: var(--muted); display: none; justify-items: center; gap: .5rem; opacity: 0; transition: opacity .8s; }
+  :global(.intro-play) .cue { display: grid; }
+  .cue::after { content: ''; width: 1px; height: 34px; background: currentColor; transform-origin: top; animation: drip 2.2s var(--ease) infinite; }
+  .cue:global(.on) { opacity: 1; }
+  @keyframes drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+  /* the screen dots, while the intro is a pager */
+  .dots { position: fixed; right: clamp(.75rem, 2vw, 1.75rem); top: 50%; transform: translateY(-50%); z-index: 30; display: none; gap: .7rem; transition: opacity .4s; }
+  :global(.intro-play) .dots { display: grid; }
+  :global(html.free) .dots { opacity: 0; pointer-events: none; }
+  .dots button { all: unset; cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center; }
+  .dots button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .22; transition: transform .4s var(--ease), opacity .3s; }
+  .dots button:global(.on)::before { opacity: 1; transform: scale(1.5); }
+  .dots button:focus-visible { outline: 2px solid var(--accent); border-radius: 50%; }
+
+  /* 2. Not / Rather; the dot draws the strike through each "Not" word (--s = 0..1) and melts into a check mark */
+  .contrast { border-collapse: collapse; font-size: clamp(1.05rem, 1.9vw, 1.6rem); letter-spacing: -0.01em; }
+  .contrast th { text-align: left; font-weight: 600; font-size: .62em; color: var(--muted); padding: 0 0 .8rem; letter-spacing: 0; }
+  .contrast td { padding: .5em 0; vertical-align: top; }
+  .contrast td:last-child, .contrast th:last-child { padding-left: clamp(2.6rem, 5vw, 4rem); } /* the gap, with room for the check mark */
+  .contrast td:first-child { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); text-decoration-thickness: 1px; }
+  .contrast td:last-child { font-weight: 500; }
+  .contrast tr { transition: opacity .6s var(--ease), transform .8s var(--ease); }
+  :global(.intro-play) .contrast tr:not(.in) { opacity: 0; transform: translateY(14px); }
+  .hops { position: absolute; inset: 0; pointer-events: none; }
+  .hops :global(.ball) { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; opacity: 0; will-change: transform; }
+  .hops :global(.ball svg) { width: 100%; height: 100%; overflow: visible; }
+  .hops :global(.ball path) { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .nw { position: relative; }
+  .contrast:global(.hopping) td:first-child { text-decoration: none; }
+  .contrast:global(.hopping) td:first-child .nw::after { content: ''; position: absolute; left: -2px; right: -2px; top: 56%; height: 1.5px; background: var(--accent); transform: scaleX(var(--s, 0)); transform-origin: left; }
+
+  /* 3. the closing sentence */
+  .say { margin: 0; font-family: 'Uncut Sans', 'Inter Tight', sans-serif; font-size: clamp(1.9rem, 4.6vw, 4.2rem); line-height: 1.12; letter-spacing: -0.025em; max-width: 21ch; text-wrap: balance; color: var(--muted); }
+  .say em { font-style: normal; color: var(--ink); }
+  .say .wd { display: inline-block; }
+  .say .wi { display: inline-block; }
+  /* each word is a faint ghost until the scroll writes it in (--p goes 0 to 1, set from the script) */
+  :global(.intro-play) .say .wi { --p: 0; opacity: calc(.13 + .87 * var(--p)); transform: translateY(calc((1 - var(--p)) * .16em)); filter: blur(calc((1 - var(--p)) * 2px)); will-change: transform, opacity, filter; }
+  .down { display: inline-block; width: .42em; height: .8em; margin-left: .3em; vertical-align: -.04em; fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: opacity .35s var(--ease), transform .6s var(--ease); }
+  :global(.intro-play) .p3:not(.arrived) .down { opacity: 0; transform: translateY(-.15em); }
+
+  @media (max-width: 600px) {
+    .contrast { font-size: 1rem; }
+    .contrast td:last-child, .contrast th:last-child { padding-left: 2.4rem; }
+    :global(.intro-play) .dots { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cue::after { animation: none; } }
+
+  .outro { padding-top: clamp(4rem, 8vw, 7rem); }
+  .outro p { margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+  .cta { display: inline-flex; gap: .5rem; align-items: center; text-decoration: none; font-weight: 500; background: var(--btn); color: var(--bg); padding: .8rem 1.4rem; border-radius: 99px; transition: background-color .25s, color .25s; }
+  .cta:hover { background: var(--btn-hover); color: var(--ink); }
+  .cta:active { background: var(--btn-press); color: var(--ink); }
+  .cta span { transition: transform .25s; }
+  .cta:hover span { transform: translateX(4px); }
 
   .filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
-  .chip { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .5rem 1rem; border-radius: 99px; cursor: pointer; }
+  .chip { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .28rem 1rem; border-radius: 99px; cursor: pointer; }
   .chip span { color: var(--muted); margin-left: .25rem; font-size: .85em; }
   .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .chip.active span { color: #9a9a95; }
 
-  .grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.75rem; }
+  /* ---------- Plain grid (no JS / reduced motion) ---------- */
+  .grid { list-style: none; padding: 0; margin-block: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.75rem; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 2rem; } }
+  .grid > li[hidden] { display: none; }
   .card { display: block; text-decoration: none; }
   .thumb { aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; background: var(--line); }
   .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
-  .card:hover .thumb img { transform: scale(1.035); }
+  .card:hover .thumb > img { transform: scale(1.035); }
+  /* a website card: a light browser frame with the live home page inside */
+  .thumb.site { display: flex; flex-direction: column; background: #fff; }
+  .thumb.site .bar { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; background: #f3f2f2; border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+  .thumb.site .bar i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .thumb.site .bar span { margin: 0 auto; transform: translateX(-15px); font-size: 11px; line-height: 1; color: var(--muted); background: #fff; padding: 4px 14px; border-radius: 99px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thumb.site .screen { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .thumb.site .rec { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .thumb.site .page { width: 100%; height: auto; object-fit: initial; display: block; border-radius: 0; will-change: transform; }
   .meta { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; padding: 1rem .25rem 0; }
   .meta h2 { font-size: 1.3rem; letter-spacing: -0.02em; }
   .meta p { margin: .3rem 0 0; color: var(--muted); font-size: .95rem; max-width: 46ch; }
   .tags { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; flex-shrink: 0; }
   .tag.status { background: #e8f8ee; border-color: #bfe8cf; color: #13703a; }
   .tag { flex-shrink: 0; font-size: .8rem; font-weight: 500; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: .25rem .7rem; white-space: nowrap; }
+  .info, .hint { display: none; }
+
+  /* ---------- Wheel ---------- */
+  .is-wheel {
+    --w: clamp(300px, 40vw, 640px);   /* card width */
+    --radius: 1150px;                 /* wheel radius: the pivot sits off-screen to the left */
+    --angle: 24deg;                   /* angle between neighbouring cards */
+    --cx: calc(max(1.25rem, (100vw - var(--wrap)) / 2) + var(--w) / 2 + 1.5vw);
+    --cy: 52%;
+  }
+  .is-wheel .stage { position: sticky; top: 65px; height: calc(100svh - 65px); overflow: hidden; }
+  .is-wheel .filters { position: absolute; top: 1.5rem; left: 0; right: 0; z-index: 200; margin: 0 auto; }
+  .is-wheel .grid { display: block; position: absolute; inset: 0; width: auto; margin: 0; }
+  .is-wheel .grid > li {
+    position: absolute; left: var(--cx); top: var(--cy); width: var(--w);
+    margin: calc(var(--w) * -0.3125) 0 0 calc(var(--w) / -2);
+    transform: translateX(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle))) translateX(var(--radius)) scale(var(--s, 1));
+    will-change: transform;
+  }
+  .is-wheel .meta { display: none; }
+  .is-wheel .thumb { box-shadow: 0 40px 70px -40px rgb(0 0 0 / .35); transition: filter .4s; filter: saturate(.75); opacity: var(--o, 1); }
+  .is-wheel .current .thumb { filter: none; }
+  .is-wheel .card:hover .thumb > img { transform: scale(1.03); }
+
+  .is-wheel .info { display: grid; position: absolute; z-index: 150; left: calc(var(--cx) + var(--w) / 2 + clamp(3rem, 9vw, 11rem)); right: max(1.25rem, (100vw - var(--wrap)) / 2); top: var(--cy); transform: translateY(-50%); }
+  .slide { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; pointer-events: none; }
+  .slide.on { pointer-events: auto; }
+  .slide h2 { font-size: clamp(2.4rem, 5vw, 4.75rem); line-height: 1; padding-bottom: .12em; }
+  .word { display: inline-block; overflow: hidden; vertical-align: top; white-space: nowrap; padding-bottom: .12em; margin-bottom: -.12em; }
+  .word + .word { margin-left: .22em; }
+  .ch { display: inline-block; transform: translateY(115%); transition: transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i) * 16ms); }
+  .slide.up .ch { transform: translateY(-115%); }
+  .slide.on .ch { transform: none; }
+  .slide .tags, .slide .view { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+  .slide.on .tags, .slide.on .view { opacity: 1; transform: none; transition-delay: .12s; }
+  .slide .tags { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .view { display: inline-flex; gap: .5rem; align-items: center; text-decoration: none; font-weight: 500; background: var(--btn); color: var(--bg); padding: .7rem 1.25rem; border-radius: 99px; margin-top: .4rem; transition: background-color .25s, color .25s; }
+  .view:hover { background: var(--btn-hover); color: var(--ink); }
+  .view:active { background: var(--btn-press); color: var(--ink); }
+  .view span { transition: transform .25s; }
+  .view:hover span { transform: translateX(4px); }
+
+  .is-wheel .hint { display: block; position: absolute; right: max(1.25rem, (100vw - var(--wrap)) / 2); bottom: 1.5rem; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .is-wheel .hint::after { content: ''; display: inline-block; width: 1px; height: 28px; background: var(--muted); margin-left: .75rem; vertical-align: middle; animation: hint 1.8s ease-in-out infinite; transform-origin: top; }
+  @keyframes hint { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+  /* Phones: the wheel turns sideways — card on top, text below, neighbours peek in from the edges */
+  @media (max-width: 760px) {
+    .is-wheel { --w: 78vw; --radius: 900px; --angle: 22deg; --cx: 50%; --cy: 36%; }
+    .is-wheel .grid > li { transform: translateY(calc(var(--radius) * -1)) rotate(calc(var(--d, 0) * var(--angle) * -1)) translateY(var(--radius)) scale(var(--s, 1)); }
+    .is-wheel .info { left: 1.25rem; right: 1.25rem; top: calc(var(--cy) + var(--w) * .3125 + 2.5rem); transform: none; }
+    .slide { align-items: center; text-align: center; gap: .9rem; }
+    .slide h2 { font-size: clamp(2rem, 10vw, 3rem); }
+    .slide .tags { justify-content: center; }
+    .is-wheel .hint { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .thumb img { transition: none; } }
 </style>

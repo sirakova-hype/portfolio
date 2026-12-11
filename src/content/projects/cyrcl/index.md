@@ -1,28 +1,39 @@
 ---
 title: Cyrcl
-tagline: A redesign of a shared bikes and e-bikes app focused on faster trip starts, clearer pricing and safer ride decisions.
+tagline: >-
+  Too many decisions between opening the app and riding off. Now it's unlock and go.
 category: Product
 order: 2
 client: Cyrcl
 industry: Urban mobility
-location: EU
-year: 2026
-services: [Rider journey mapping, Booking flow redesign, Design system, iOS & Android design, Back-end & mobile development, Migration & launch support]
+location: Sofia, Bulgaria
+year: 2024
+services: [Rider journey mapping, Booking flow redesign, iOS & Android design, Back-end & mobile development by Perspective Unity]
 cover: ./cover.jpg
 coverVideo: /videos/cyrcl/cover.mp4
+compare:
+  beforeScreens: [/compare/cyrcl-before-1.webp, /compare/cyrcl-before-2.webp, /compare/cyrcl-before-3.webp]
+  afterScreens: [/compare/cyrcl-after-1.webp, /compare/cyrcl-after-2.webp, /compare/cyrcl-after-3.webp]
+  beforeDate: Google Play, May 2022
+  beforeUrl: https://web.archive.org/web/2022/https://play.google.com/store/apps/details?id=eu.cyrcl.app
+  afterDate: App Store, Dec 2026
 results:
-  - { value: "~2 min", label: Time to book a bike }
-  - { value: "+70%", label: App downloads }
-  - { value: "+37%", label: Retention rate }
-  - { value: "6 months", label: Platform rebuild }
-overview: Six months to rebuild — and shipped. A process designed around Cyrcl's specific challenges, so the final product was not only functional but truly bespoke.
-challenge: Complex city rules, fluctuating bike availability, inconsistent GPS confidence, and balancing novice-friendly guidance with power-user speed.
-approach: The rider journey was rebuilt end to end — mapping friction points, redesigning booking and trip-start flows, and shipping a shared design system across iOS and Android with migration support.
-outcome: Riders unlock and start trips with far less decision fatigue, cutting time-to-book and lifting downloads and retention after a six-month platform rebuild.
+  - { value: "10K+", label: "Downloads on Google Play" }
+  - { value: "~380", label: "Ratings across both stores" }
+  - { value: "6 months", label: "Platform rebuild" }
+  - { value: "2", label: "Platforms — iOS and Android" }
+overview: >-
+  Six months to rebuild Cyrcl's app — and ship it. I led the design; Perspective Unity rebuilt the back end and the mobile apps.
+challenge: >-
+  City rules, changing bike availability and shaky GPS — for riders from first-timers to daily commuters who just want speed. All on a very tight deadline.
+approach: >-
+  I mapped the rider journey end to end and redesigned booking and trip start for iOS and Android.
+outcome: >-
+  Riders unlock and go with fewer decisions. The rebuilt app has passed 10,000 downloads on Google Play, with around 380 ratings across both stores.
 quote:
   text: "They did flawless work on migration and rebuilding our app and the infrastructure behind it so we can keep operating, and actually helped us scale our business and solve crucial problems of our user experience."
-  author: Enrico Marinov
-  role: CEO & Co-founder, Cyrcl
+  author: Enriko Marinov
+  role: Executive Director, Cyrcl
 gallery:
   - items:
       - { image: ./1.jpg }

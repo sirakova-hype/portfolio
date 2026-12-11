@@ -1,6 +1,7 @@
 ---
 title: lipchè
-tagline: An e-commerce home for ORA°SHIELD — an oral probiotic formulated by a periodontist.
+tagline: >-
+  A periodontist's probiotic, and science most people skim past. The store explains it simply and makes it easy to start.
 category: Website
 order: 9
 client: lipchè
@@ -11,7 +12,9 @@ services: [Web design, E-commerce]
 tools: [Shopify]
 website: https://lipche.com/
 cover: ./cover.jpg
-overview: lipchè is the brand of Dr. Vanya Lipcheva, a periodontist who created ORA°SHIELD to rebuild the good bacteria in the mouth and gut. The store explains the science simply and makes it easy to start.
+scrollShot: /scroll/lipche.webp
+overview: >-
+  lipchè is the brand of Dr. Vanya Lipcheva, the periodontist behind ORA°SHIELD. I designed a store that explains the science simply and makes it easy to start.
 desktop: [./desktop-3.jpg]
 mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
 ---

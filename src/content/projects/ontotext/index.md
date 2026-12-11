@@ -1,24 +1,31 @@
 ---
 title: Ontotext
-tagline: GraphDB makes enterprise data make sense. The website now does too.
+tagline: >-
+  GraphDB makes enterprise data make sense. The old website didn't. Now it does — and marketing runs it.
 category: Website
 order: 8
 client: Ontotext
 industry: Enterprise software / Knowledge graphs
 location: Sofia, Bulgaria
 year: 2024
-services: [UX strategy, Growth-Driven Design, Information architecture, Web design, Custom illustration, Development with partners]
+services: [UX strategy, Growth-Driven Design, Information architecture, Web design, Developed by Webdesh]
 website: https://www.ontotext.com/
 cover: ./cover.jpg
+scrollShot: /scroll/ontotext-poster.webp
+scrollVideo: /scroll/ontotext.mp4
 results:
   - { value: "Their own site", label: Marketing publishes without a developer }
   - { value: "Two readers", label: A path for the business buyer and the technical user }
   - { value: "One system", label: Type, color, icons and illustration across the site }
   - { value: "Findable", label: AI search surfaces the relevant content }
-overview: Ontotext builds GraphDB, a knowledge graph used in finance, healthcare, government and IT. The site had to explain that to a business buyer and a technical reader, and let marketing publish without a developer.
-challenge: The website read like a brochure and worked like a bottleneck. The offer was hard to scan, navigation didn't separate the buyer from the practitioner, and the backend turned every content change into a project.
-approach: The redesign ran as Growth-Driven Design — client surveys, user feedback, a UX audit and competitor analysis came before any interface, so the sitemap followed how people actually arrived. Custom illustration, type and color give GraphDB a visual language.
-outcome: Ontotext has a site that explains the product in the order a visitor needs it, and that marketing can run. Two months in, the team had full control of publishing and promotion.
+overview: >-
+  Ontotext builds GraphDB, a knowledge graph used in finance, healthcare, government and IT. The site had to explain it to a buyer and an engineer — and let marketing publish without a developer.
+challenge: >-
+  It read like a brochure and worked like a bottleneck. The offer was hard to scan, navigation mixed buyers with practitioners, and every content change needed a developer.
+approach: >-
+  Growth-Driven Design. Surveys, user feedback, a UX audit and competitor analysis came before any screen, so the sitemap follows how people actually arrive. Type and colour give GraphDB a visual language.
+outcome: >-
+  A site that explains the product in the order visitors need it — and that marketing runs on its own. Two months in, the team had full control of publishing.
 quote:
   text: "After two months of working with the new website I have realised that we have now full control on how to publish and promote our content onsite."
   author: Milen Yankulov
@@ -26,15 +33,14 @@ quote:
 gallery:
   - title: Before and after
     items:
-      - { image: ./before-after.jpg }
+      - { image: ./before-after.jpg, before: Archived · 2 Nov 2024, beforeUrl: "https://web.archive.org/web/20241102092527/https://www.ontotext.com/", after: Live since November 2024 }
   - title: Strategy / GDD
-    text: From the research came goals tied to the business, personas for the people who actually use the site, and a journey map from first visit to a next step. Those three artifacts fixed the structure before any page was designed.
-    items:
-      - { image: ./gdd-goals.jpg }
-      - { image: ./gdd-personas.jpg }
-      - { image: ./gdd-journey-map.jpg }
+    text: >-
+      Business goals, personas and a journey map from first visit to next step. Together they fixed the structure before any page was drawn.
+    items: []
   - title: Website design
-    text: The interface had to carry a technical product without looking like a white paper. Navigation is simpler, and type, color and a set of custom illustrations give GraphDB a visual language. AI search and recommendations sit on that structure.
+    text: >-
+      A technical product that doesn't look like a white paper. Simpler navigation, plus type, colour and custom illustration. AI search sits on top.
     columns: 2
     items:
       - { image: ./ui-1.jpg }
@@ -46,7 +52,8 @@ gallery:
       - { image: ./ui-7.jpg }
       - { image: ./ui-8.jpg }
   - title: The system behind the pages
-    text: Wireframes locked the structure. Color, typography and illustration are what let that structure extend past a single page.
+    text: >-
+      Wireframes locked the structure. Colour, type and illustration carry it across every page.
     columns: 2
     items:
       - { image: ./wireframes.jpg }
