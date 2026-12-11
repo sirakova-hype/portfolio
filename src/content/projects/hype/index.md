@@ -3,7 +3,7 @@ title: HYPE
 tagline: >-
   Agency sites sell a vendor stack. This one sells one senior team — and leads with the results.
 category: Website
-order: 10
+order: 5
 client: HYPE Agency
 industry: Digital agency
 location: Sofia, Bulgaria

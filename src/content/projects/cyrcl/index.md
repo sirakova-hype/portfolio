@@ -3,7 +3,7 @@ title: Cyrcl
 tagline: >-
   Too many decisions between opening the app and riding off. Now it's unlock and go.
 category: Product
-order: 2
+order: 10
 client: Cyrcl
 industry: Urban mobility
 location: Sofia, Bulgaria

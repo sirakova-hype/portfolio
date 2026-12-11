@@ -3,7 +3,7 @@ title: Furever
 tagline: >-
   Most people never walk into a shelter. So the shelter moved into their phone.
 category: Product
-order: 3
+order: 11
 client: Furever
 industry: Pet adoption
 location: Bulgaria

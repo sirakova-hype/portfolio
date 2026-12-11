@@ -3,7 +3,7 @@ title: KlekHop
 tagline: >-
   Craft breweries rarely get more than an Instagram page. KlekHop got a site with as much character as its cans, and a shop where you order first and pay once the brewery confirms.
 category: Website
-order: 13
+order: 8
 client: KlekHop
 industry: Craft beer
 location: Sofia, Bulgaria

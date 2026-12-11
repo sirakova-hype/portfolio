@@ -4,7 +4,7 @@ tagline: >-
   A new brand and two apps that hadn't caught up. Six months inside the team got both there.
 category: Product
 alsoIn: [Website]
-order: 1
+order: 9
 client: BuddyGuard
 industry: Pet care marketplace
 location: Bulgaria

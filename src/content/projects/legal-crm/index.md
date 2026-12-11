@@ -3,7 +3,7 @@ title: Legal Practice CRM
 tagline: >-
   A law firm ran on spreadsheets and memory, and missed deadlines were the real risk. Now every case, deadline and payment has its place.
 category: Product
-order: 5.6
+order: 15
 client: Confidential
 industry: Legal services
 year: 2026

@@ -4,7 +4,7 @@ tagline: >-
   EV owners collect thousands of data points a week and can't read any of them. Now it's one number, one chart, one tip.
 category: Product
 status: In development
-order: 4
+order: 12
 client: Confidential
 industry: Electric vehicles
 year: 2025
