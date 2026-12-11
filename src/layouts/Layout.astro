@@ -13,6 +13,7 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     {image && <meta property="og:image" content={new URL(image, Astro.url)} />}
+    <link rel="preload" href="/fonts/uncut-sans/UncutSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,8 +25,6 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
       <div class="wrap bar">
         <a href="/" class="brand">{site.name}</a>
         <nav>
-          <a href="/#work">Work</a>
-          <a href="/#about">About</a>
           <a href={`mailto:${site.email}`} class="pill">Get in touch</a>
         </nav>
       </div>
@@ -49,15 +48,20 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
 
 <style is:global>
   :root {
-    --bg: #f4f4f2;
-    --card: #ffffff;
-    --ink: #0e0e0e;
-    --muted: #6f6f6b;
-    --line: #e2e2de;
-    --accent: #3d5afe;
+    --bg: #eae8e8;
+    --card: #f6f5f5;
+    --ink: #080952;
+    --muted: #676791;
+    --line: #cac9d3;
+    --accent: #e04a25;
+    --btn: #e04a25;        /* buttons */
+    --btn-hover: #eea9f0;
+    --btn-press: #f7b7f9;
     --r: 20px;
     --wrap: 1440px;
   }
+  /* Uncut Sans by Kasper Nordkvist, SIL Open Font License 1.1 (public/fonts/uncut-sans/OFL.txt) */
+  @font-face { font-family: 'Uncut Sans'; src: url('/fonts/uncut-sans/UncutSans-Variable.woff2') format('woff2'); font-weight: 300 700; font-style: normal; font-display: swap; }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
@@ -65,7 +69,7 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
     font-family: 'Inter Tight', system-ui, sans-serif; font-size: 16px; line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+  h1, h2, h3 { margin: 0; font-family: 'Uncut Sans', 'Inter Tight', system-ui, sans-serif; font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; }
   a { color: inherit; }
   img { display: block; max-width: 100%; height: auto; }
   .wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
@@ -77,8 +81,9 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
   .topbar nav { display: flex; align-items: center; gap: 1.5rem; }
   .topbar nav a { text-decoration: none; font-weight: 500; font-size: .95rem; }
   .topbar nav a:not(.pill):hover { color: var(--muted); }
-  .pill { background: var(--ink); color: var(--bg) !important; padding: .5rem 1rem; border-radius: 99px; }
-  .pill:hover { background: var(--accent); }
+  .pill { background: var(--btn); color: var(--bg) !important; padding: .5rem 1rem; border-radius: 99px; transition: background-color .25s, color .25s; }
+  .pill:hover { background: var(--btn-hover); color: var(--ink) !important; }
+  .pill:active { background: var(--btn-press); color: var(--ink) !important; }
   @media (max-width: 560px) { .topbar nav a:not(.pill) { display: none; } }
 
   .footer { background: var(--ink); color: #f4f4f2; margin-top: 6rem; padding-top: 5rem; }

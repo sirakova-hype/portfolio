@@ -1,28 +1,38 @@
 ---
 title: Skin Consult
-tagline: A dermatology centre in Sofia, where every procedure has a page, a price and a way to book it.
+tagline: >-
+  Nobody searches for a clinic — they search for a procedure. Now every procedure has its own page, price and booking.
 category: Website
 order: 7
 client: Skin Consult
 industry: Healthcare / Dermatology
 location: Sofia, Bulgaria
 year: 2025
-services: [Content architecture, Transparent pricing, Booking flow, SEO structure, Framer build]
+services: [Information architecture, Transparent pricing, Booking flow, SEO structure, Designed & built in Framer, Content]
 tools: [Framer]
 website: https://www.skinconsult.bg/
 cover: ./cover.jpg
-overview: A page for every procedure. The site was rebuilt around how people actually search — by procedure, not by clinic.
-challenge: Nobody searches for "dermatologist in Sofia". They search for the exact thing they want at eleven at night — a laser hair removal, a mole check, filler prices — and want to know the cost before they call. A clinic site listing its services on one page had nowhere for those searches to land.
-approach: Every procedure got a page of its own — what it is, what it does, what it costs. Every one is a way into the site from Google, and every one ends the same way — a call, or a booking. Framer keeps it fast.
-outcome: People now arrive on the exact procedure they searched for, see the price before they call, and can book from that page.
+scrollShot: /scroll/skinconsult-poster.webp
+scrollVideo: /scroll/skinconsult.mp4
+compare:
+  before: /compare/skinconsult-before.webp
+  beforeDate: "2019"
+  beforeUrl: https://web.archive.org/web/20190707200333/http://skinconsult.bg/
+  launched: July 2025
+overview: >-
+  A page for every procedure. I redesigned the site around how people search — by procedure, not by clinic.
+challenge: >-
+  Nobody searches "dermatologist in Sofia". They search laser hair removal, a mole check, filler prices — at eleven at night, wanting the price before they call. A one-page site had nowhere for them to land.
+approach: >-
+  Every procedure got its own page — what it is, what it does, what it costs. Each one is a way in from Google, and each ends with a call or a booking. I designed and built it myself in Framer, so it's fast.
+outcome: >-
+  People land on the procedure they searched for, see the price and book from the same page.
 quote:
   text: "They took the time to understand our needs and created a website that is very visually appealing and user-friendly. The website has already made a positive impact on our business and the customers love it!"
   author: Simona Davidovska
   role: Co-founder & CEO, Skin Consult
 gallery:
   - items:
-      - { image: ./1.jpg, video: /videos/skinconsult/1.mp4 }
-      - { image: ./2.jpg }
       - { image: ./3.jpg, video: /videos/skinconsult/3.mp4 }
       - { image: ./4.jpg }
       - { image: ./5.jpg }

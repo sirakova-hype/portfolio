@@ -40,7 +40,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
       <a href="/#work" class="back">← All work</a>
       <div class="head-grid">
         <div>
-          <p class="kicker">{d.category} · {d.year}{d.status && <span class="status">{d.status}</span>}</p>
+          <p class="kicker">{[d.category, ...d.alsoIn].join(' · ')} · {d.year}{d.status && <span class="status">{d.status}</span>}</p>
           <h1>{d.title}</h1>
           <p class="tagline">{d.tagline}</p>
         </div>
@@ -54,6 +54,15 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
     </section>
 
     <section class="wrap">
+      {d.scrollShot ? (
+        <div class="hero site">
+          <div class="screen">
+            {d.scrollVideo
+              ? <video class="rec" src={d.scrollVideo} poster={d.scrollShot} autoplay muted loop playsinline preload="auto" aria-label={`${d.title} home page`}></video>
+              : <img class="page" src={d.scrollShot} alt={`${d.title} home page`} width="1000" loading="eager" decoding="async" />}
+          </div>
+        </div>
+      ) : (
       <div class="hero">
         {d.coverVideo ? (
           <video autoplay muted loop playsinline poster={heroPoster} aria-label={`${d.title} hero`}>
@@ -64,10 +73,11 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
           <Image src={d.cover} alt={`${d.title} hero`} widths={[960, 1600, 2400]} sizes="(max-width: 1440px) 100vw, 1440px" loading="eager" fetchpriority="high" />
         )}
       </div>
+      )}
     </section>
 
     {d.results.length > 0 && (
-      <section class="wrap results">
+      <section class="wrap results" style={`--n:${Math.min(d.results.length, 5)}`}>
         {d.results.map((r) => <div><strong>{r.value}</strong><span>{r.label}</span></div>)}
       </section>
     )}
@@ -85,6 +95,54 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
       )}
     </section>
 
+    {d.compare && (d.compare.beforeScreens || (d.compare.before && d.scrollShot)) && (
+      <section class="wrap compare">
+        <div class="cmp-head">
+          <h2>Before &amp; after</h2>
+          {(d.compare.launched || d.compare.buildTime) && (
+            <p class="cmp-facts">
+              {d.compare.launched && <span>Live since <strong>{d.compare.launched}</strong></span>}
+              {d.compare.buildTime && <span>Built in <strong>{d.compare.buildTime}</strong></span>}
+            </p>
+          )}
+        </div>
+        {d.compare.before && d.scrollShot && (
+          <figure class="cmp">
+            <div class="ba site" style="--p:50%">
+              <img class="ba-after" src={d.compare.after ?? d.scrollShot} alt={`${d.title} home page after the redesign`} loading="lazy" decoding="async" />
+              <div class="ba-before" aria-hidden="true"><img src={d.compare.before} alt="" loading="lazy" decoding="async" /></div>
+              <span class="ba-tag l">Before</span><span class="ba-tag r">After</span>
+              <span class="ba-line" aria-hidden="true"></span>
+              <input class="ba-range" type="range" min="0" max="100" value="50" aria-label={`Compare the ${d.title} website before and after the redesign`} />
+            </div>
+            <figcaption>
+              <span><b>{d.compare.beforeScreens ? 'Website · before' : 'Before'}</b>{(d.compare.siteUrl ?? d.compare.beforeUrl)
+                ? <a href={d.compare.siteUrl ?? d.compare.beforeUrl} target="_blank" rel="noopener">Archived · {d.compare.siteDate ?? d.compare.beforeDate} ↗</a>
+                : <span>Archived · {d.compare.siteDate ?? d.compare.beforeDate}</span>}</span>
+              <span><b>{d.compare.beforeScreens ? 'Website · after' : 'After'}</b><span>{d.compare.launched ? `Live since ${d.compare.launched}` : 'Now'}</span></span>
+            </figcaption>
+          </figure>
+        )}
+        {d.compare.beforeScreens && d.compare.afterScreens && (
+          <figure class="cmp">
+            <div class="ba app" style="--p:50%">
+              <div class="cmp-phones ba-after">{d.compare.afterScreens.map((src, i) => <img src={src} alt={`${d.title} screen ${i + 1} after the redesign`} loading="lazy" decoding="async" />)}</div>
+              <div class="ba-before" aria-hidden="true"><div class="cmp-phones">{d.compare.beforeScreens.map((src) => <img src={src} alt="" loading="lazy" decoding="async" />)}</div></div>
+              <span class="ba-tag l">Before</span><span class="ba-tag r">After</span>
+              <span class="ba-line" aria-hidden="true"></span>
+              <input class="ba-range" type="range" min="0" max="100" value="50" aria-label={`Compare the ${d.title} app before and after the redesign`} />
+            </div>
+            <figcaption>
+              <span><b>{d.compare.before ? 'App · before' : 'Before'}</b>{d.compare.beforeUrl
+                ? <a href={d.compare.beforeUrl} target="_blank" rel="noopener">Archived · {d.compare.beforeDate} ↗</a>
+                : <span>Archived · {d.compare.beforeDate}</span>}</span>
+              <span><b>{d.compare.before ? 'App · after' : 'After'}</b><span>{d.compare.afterDate}</span></span>
+            </figcaption>
+          </figure>
+        )}
+      </section>
+    )}
+
     {gallery.length > 0 && (
       <section class="wrap gallery">
         {gallery.map((sec) => (
@@ -99,6 +157,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
               {sec.items.map((it) => {
                 const alt = it.alt ?? `${d.title} — image ${++n}`;
                 return (
+                  <Fragment>
                   <div class:list={['shot', { wide: it.wide || sec.items.length === 1 }]}>
                     {it.video ? (
                       <video autoplay muted loop playsinline preload="metadata" poster={it.poster} aria-label={alt}>
@@ -109,6 +168,13 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
                       <Image src={it.image} alt={alt} widths={[640, 1000, 1600, 2400]} sizes={it.wide ? '(max-width: 1440px) 100vw, 1440px' : '(max-width: 760px) 100vw, 50vw'} />
                     )}
                   </div>
+                  {(it.before || it.after) && (
+                    <p class="gcap">
+                      <span>{it.before && (it.beforeUrl ? <a href={it.beforeUrl} target="_blank" rel="noopener">{it.before} ↗</a> : it.before)}</span>
+                      <span>{it.after}</span>
+                    </p>
+                  )}
+                  </Fragment>
                 );
               })}
             </div>
@@ -153,7 +219,9 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
           <h2>{next.data.title} →</h2>
           <p>{next.data.tagline}</p>
         </div>
-        <div class="next-img"><Image src={next.data.cover} alt="" widths={[640, 960]} sizes="(max-width: 760px) 100vw, 40vw" /></div>
+        <div class="next-img">{next.data.scrollShot
+          ? <img class="top" src={next.data.scrollShot} alt="" loading="lazy" decoding="async" />
+          : <Image src={next.data.cover} alt="" widths={[640, 960]} sizes="(max-width: 760px) 100vw, 40vw" />}</div>
       </a>
     </section>
   </main>
@@ -167,6 +235,58 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
     </div>
   )}
 </Layout>
+
+<script>
+  /* Before & after: the range input under the picture moves the cut; dragging anywhere on it works too. */
+  for (const ba of document.querySelectorAll<HTMLElement>('.ba')) {
+    const range = ba.querySelector<HTMLInputElement>('.ba-range')!;
+    const set = (v: number) => {
+      ba.style.setProperty('--p', `${v}%`);
+      ba.dataset.edge = v < 12 ? 'l' : v > 88 ? 'r' : '';
+    };
+    range.addEventListener('input', () => set(Number(range.value)));
+  }
+  /* A Figma page in the hero scrolls like the live site: the hero for a moment, an even scroll to the
+     end, a beat, a fade back to the top, and again. Reduced motion keeps the top still; the
+     recordings likewise stay on their first frame. */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the same pace as the recordings: 240 px of a 1440 px wide page per second, about 3.5 seconds a screen
+  const PACE = 240 / 1440;
+  const rec = document.querySelector<HTMLVideoElement>('.hero.site .rec');
+  if (rec && reduce) { rec.removeAttribute('autoplay'); rec.pause(); rec.currentTime = 0; }
+  const img = document.querySelector<HTMLImageElement>('.hero.site .page');
+  let tour: Animation | undefined;
+  function start() {
+    if (!img || reduce) return;
+    tour?.cancel();
+    const d = img.getBoundingClientRect().height - img.parentElement!.clientHeight;
+    if (d < 10) return;
+    const hero = 1200, travel = (d / (img.clientWidth * PACE)) * 1000, rest = 900, fade = 700, total = hero + travel + rest + fade;
+    const at = (ms: number) => ms / total;
+    tour = img.animate([
+      { transform: 'translateY(0)', opacity: 1, offset: 0 },
+      { transform: 'translateY(0)', opacity: 1, offset: at(hero), easing: 'linear' },
+      { transform: `translateY(${-d}px)`, opacity: 1, offset: at(hero + travel) },
+      { transform: `translateY(${-d}px)`, opacity: 1, offset: at(hero + travel + rest), easing: 'ease-in' },
+      { transform: `translateY(${-d}px)`, opacity: 0, offset: at(hero + travel + rest + fade * 0.45) },
+      { transform: 'translateY(0)', opacity: 0, offset: at(hero + travel + rest + fade * 0.5), easing: 'ease-out' },
+      { transform: 'translateY(0)', opacity: 1, offset: 1 },
+    ], { duration: total, iterations: Infinity });
+  }
+  if (img) {
+    if (img.complete && img.naturalHeight) start(); else img.addEventListener('load', start, { once: true });
+    addEventListener('resize', start);
+    // hovering holds the page still so it can be read
+    const frame = img.closest('.hero')!;
+    frame.addEventListener('pointerenter', () => tour?.pause());
+    frame.addEventListener('pointerleave', () => tour?.play());
+  }
+  if (rec) {
+    const frame = rec.closest('.hero')!;
+    frame.addEventListener('pointerenter', () => rec.pause());
+    frame.addEventListener('pointerleave', () => { if (!reduce) rec.play().catch(() => {}); });
+  }
+</script>
 
 <style>
   .head { padding-top: 2rem; }
@@ -184,12 +304,17 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
 
   .hero { border-radius: var(--r); overflow: hidden; background: var(--line); }
   .hero img, .hero video { display: block; width: 100%; height: auto; }
+  /* the live home page, recorded or scrolling, in place of a cover */
+  .hero.site { background: #fff; box-shadow: 0 40px 80px -50px rgb(0 0 0 / .35); }
+  .hero.site .screen { position: relative; aspect-ratio: 1000 / 560; overflow: hidden; }
+  .hero.site .rec { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .hero.site .page { width: 100%; height: auto; will-change: transform; }
 
-  .results { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-top: 1.75rem; }
+  .results { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-top: 1.75rem; }
   .results div { background: var(--card); padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: .4rem; }
   .results strong { font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -0.03em; font-weight: 600; line-height: 1.1; }
   .results span { color: var(--muted); font-size: .92rem; }
-  @media (max-width: 860px) { .results { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 860px) { .results { grid-template-columns: 1fr 1fr; } .results > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
   .story { padding-block: clamp(4rem, 9vw, 7rem); }
   .overview { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
@@ -205,7 +330,42 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
     .services { grid-column: 1; }
   }
 
+  .compare { margin-bottom: clamp(3rem, 7vw, 5.5rem); }
+  .cmp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .cmp-head h2 { margin: 0; }
+  .cmp-facts { display: flex; gap: 1.5rem; margin: 0; color: var(--muted); }
+  .cmp-facts strong { color: var(--ink, inherit); font-weight: 600; }
+  .cmp { margin: 0; }
+  .cmp:has(.ba.app) { max-width: 720px; margin-inline: auto; }
+  .cmp + .cmp { margin-top: clamp(1.75rem, 3.5vw, 2.5rem); }
+  /* one picture, the old version laid over the new and cut at the handle: drag to compare */
+  .ba { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); user-select: none; touch-action: pan-y; cursor: ew-resize; }
+  .ba.site { aspect-ratio: 16 / 9; }
+  .ba.site img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .ba-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--p)) 0 0); }
+  .ba.app .ba-before .cmp-phones { height: 100%; box-sizing: border-box; }
+  .ba-line { position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 0 12px rgb(0 0 0 / .18); pointer-events: none; }
+  /* the small arrows at the middle of the line, as in the example */
+  .ba-line::before, .ba-line::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; border-block: 7px solid transparent; margin-top: -7px; filter: drop-shadow(0 0 3px rgb(0 0 0 / .35)); }
+  .ba-line::before { right: 7px; border-right: 8px solid #fff; }
+  .ba-line::after { left: 7px; border-left: 8px solid #fff; }
+  .ba-tag { position: absolute; bottom: .9rem; padding: .3rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 600; letter-spacing: .02em; color: #fff; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); pointer-events: none; transition: opacity .2s; }
+  .ba-tag.l { left: .9rem; }
+  .ba-tag.r { right: .9rem; }
+  .ba[data-edge="l"] .ba-tag.l, .ba[data-edge="r"] .ba-tag.r { opacity: 0; }
+  .ba-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
+  .ba-range:focus-visible { opacity: 0; }
+  .ba:has(.ba-range:focus-visible) { outline: 2px solid var(--accent, #e8553d); outline-offset: 3px; }
+  .cmp figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: .75rem; font-size: .92rem; color: var(--muted); }
+  .cmp figcaption > span { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .cmp figcaption > span:last-child { justify-content: flex-end; text-align: right; }
+  .cmp figcaption b { color: var(--ink, inherit); font-weight: 600; }
+  .cmp figcaption a { color: inherit; }
+  .cmp-phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; padding: clamp(.75rem, 2vw, 1.25rem); background: var(--card); }
+  .cmp-phones img { width: 100%; aspect-ratio: 9 / 19.5; object-fit: cover; object-position: top; border-radius: 12px; display: block; background: #fff; }
   .gallery { display: grid; gap: clamp(3rem, 7vw, 5.5rem); }
+  .gcap { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin: -.75rem 0 0; font-size: .92rem; color: var(--muted); }
+  .gcap a { color: inherit; }
   .ghead { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-bottom: 2rem; }
   .ghead h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
   .ghead p { margin: 0; color: #3b3b38; max-width: 62ch; }
@@ -256,6 +416,8 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
   .next-img { border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 10; }
   .next-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
   .next-card:hover .next-img img { transform: scale(1.04); }
+  /* a website's home page, its hero at the top */
+  .next-img img.top { object-position: top; transform-origin: top; }
   @media (max-width: 760px) { .next-card { grid-template-columns: 1fr; } }
 
   .cta { position: fixed; z-index: 50; left: 50%; bottom: 1.25rem; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; padding: .4rem .4rem .4rem 1.1rem; background: var(--ink); color: #fff; border-radius: 99px; box-shadow: 0 16px 40px -10px rgb(0 0 0 / .45); max-width: calc(100% - 2rem); }

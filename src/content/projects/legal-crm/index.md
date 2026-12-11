@@ -1,6 +1,7 @@
 ---
 title: Legal Practice CRM
-tagline: A practice management platform for a law firm — cases, deadlines, clients, payments and the team's calendar in one place.
+tagline: >-
+  A law firm ran on spreadsheets and memory, and missed deadlines were the real risk. Now every case, deadline and payment has its place.
 category: Product
 order: 5.6
 client: Confidential
@@ -8,28 +9,44 @@ industry: Legal services
 year: 2026
 services: [Discovery, Wireframes, Information architecture, UX/UI design, Design system]
 tools: [Figma]
-cover: ./cover-dashboard.jpg
-overview: A growing law firm was running its practice on spreadsheets, shared folders and memory — every case, deadline, client and payment lived somewhere else. We designed a CRM built around how lawyers actually work, from the first consultation to the closed case.
-challenge: Missed deadlines and unpaid fees were the real risk. Court hearings, state fees and filing dates had to be tracked per case. Payments had to be checked before work could continue. Lawyers, assistants and management each needed a different view of the same data.
-approach: We mapped the firm's processes first, then wireframed the main flows before moving to visual design. Each case has stages with types, deadlines and reminders. Overdue cases and cases left untouched for three months surface on the dashboard. Payments are tied to cases, and a case cannot move on until the first payment is in.
-outcome: A complete platform — dashboard, cases, consultations, clients, calendar, payments, leave, time reports, e-signatures and settings for users, case types and stages — built on one component library and ready for development.
+cover: ./cover.jpg
+overview: >-
+  A growing law firm ran on spreadsheets, shared folders and memory. I designed a CRM around how lawyers actually work, from first consultation to closed case.
+challenge: >-
+  The real risks were missed deadlines and unpaid fees. Hearings, state fees and filing dates had to be tracked per case, payments checked before work went on, and lawyers, assistants and partners each needed their own view.
+approach: >-
+  I mapped the firm's process and wireframed the main flows before any visual design. Cases have stages with deadlines and reminders. Overdue and idle cases surface on the dashboard. A case can't move on until the first payment is in.
+outcome: >-
+  Dashboard, cases, consultations, clients, calendar, payments, leave, time reports, e-signatures and settings — on one component library. Ready for development.
 gallery:
+  - title: Wireflows first
+    text: >-
+      Every flow was wireframed and connected before any visual design.
+    columns: 2
+    items:
+      - { image: ./wf-case-1.jpg, alt: "Wireflow: opening a case, from the dashboard to the form" }
+      - { image: ./wf-case-2.jpg, alt: "Wireflow: payment, deadlines and documents, ending on the case page" }
+      - { image: ./wf-client.jpg, alt: "Wireflow: adding a new client from the clients list to the client page" }
+      - { image: ./wf-payment.jpg, alt: "Wireflow: entering a one-off or instalment payment" }
   - title: Start of the day
-    text: The dashboard leads with what is at risk — overdue cases, today's tasks and cases with no activity for three months. Every case card shows its status, payment, client and lawyer at a glance.
+    text: >-
+      What's at risk comes first — overdue cases, today's tasks and cases with no movement for three months. Every case card shows status, payment, client and lawyer.
     columns: 2
     items:
-      - { image: ./dashboard-main.jpg, alt: "Dashboard with overdue cases, tasks and inactive cases" }
-      - { image: ./cases.jpg, alt: "Cases overview as cards with status, payment, client and lawyer" }
-  - title: One file per case and per client
-    text: A case page holds its details, ordered stages with deadlines, payments and client feedback. The client page brings together contact details, linked cases, payments and documents.
+      - { image: ./dashboard.jpg, alt: "Dashboard with overdue cases, tasks and cases idle for three months" }
+      - { image: ./cases.jpg, alt: "Cases as cards with status, payment, client and lawyer" }
+  - title: From consultation to case
+    text: >-
+      A consultation keeps its notes and payments, and becomes a case in one click. A new case is built step by step — client, details, first payment, deadlines, documents — and contracts are generated from the client's data.
     columns: 2
     items:
-      - { image: ./case.jpg, alt: "Case page with details, stages, payments and feedback" }
-      - { image: ./client.jpg, alt: "Client page with details, linked cases, payments and documents" }
-  - title: Opening a case and planning the month
-    text: A new case is created step by step — client, case details, first payment, deadlines and documents — with progress shown on the side. Hearings, tasks and leave come together in a shared calendar.
+      - { image: ./consultation.jpg, alt: "Consultation page with details, notes, payments and a Create case button" }
+      - { image: ./new-case.jpg, alt: "Create case form with client, case details, payments, deadlines and documents" }
+  - title: Money and time
+    text: >-
+      Payments over 14 days late flag the case, and work on it is limited until they're in. Hearings, meetings and leave share one calendar.
     columns: 2
     items:
-      - { image: ./new-case.jpg, alt: "Step-by-step flow for creating a new case with stages and deadlines" }
-      - { image: ./calendar.jpg, alt: "Shared monthly calendar with events and leave requests" }
+      - { image: ./payments.jpg, alt: "Payments with an overdue alert, daily income by card, cash and bank, and a payments table" }
+      - { image: ./calendar.jpg, alt: "Shared calendar with events, a consultation and leave requests" }
 ---
