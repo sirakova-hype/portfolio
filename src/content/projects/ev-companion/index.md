@@ -47,10 +47,9 @@ gallery:
       Badges, challenges and leaderboards make efficient driving worth sharing.
     items:
       - { image: ./community.jpg, alt: "Community feed, challenges, trophy earned and leaderboards" }
-  - title: Alerts and design system
+  - title: Alerts
     text: >-
-      Alerts grouped by what owners care about — driving, charging, maintenance. Everything built from one component library.
+      Alerts grouped by what owners care about — driving, charging, maintenance.
     items:
       - { image: ./alerts.jpg, alt: "Alert settings for general and maintenance, and the profile", wide: true }
-      - { image: ./components.jpg, alt: "Component library — navigation, buttons, tabs, calendar and inputs" }
 ---

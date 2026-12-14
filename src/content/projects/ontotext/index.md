@@ -3,7 +3,7 @@ title: Ontotext
 tagline: >-
   GraphDB makes enterprise data make sense. The old website didn't. Now it does — and marketing runs it.
 category: Website
-order: 3
+order: 2
 client: Ontotext
 industry: Enterprise software / Knowledge graphs
 location: Sofia, Bulgaria
