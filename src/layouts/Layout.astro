@@ -25,7 +25,7 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
       <div class="wrap bar">
         <a href="/" class="brand">{site.name}</a>
         <nav>
-          <a href={`mailto:${site.email}`} class="pill">Get in touch</a>
+          <a href="#contact" class="pill" data-mail>Get in touch</a>
         </nav>
       </div>
     </header>
@@ -35,7 +35,10 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
         <div>
           <p class="foot-kicker">{site.role} · {site.location}</p>
           <h2>Let's build something<br />people actually use.</h2>
-          <a class="foot-mail" href={`mailto:${site.email}`}>{site.email}</a>
+          <div class="foot-contact" id="contact" data-k={site.contact.key} data-e={site.contact.email} data-p={site.contact.phone}>
+            <button type="button" class="foot-mail reveal" data-reveal="email">Show email</button>
+            <button type="button" class="foot-phone reveal" data-reveal="phone">Show phone</button>
+          </div>
         </div>
         <ul>
           {site.links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} ↗</a></li>)}
@@ -43,6 +46,34 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
       </div>
       <div class="wrap legal">© {new Date().getFullYear()} {site.name}</div>
     </footer>
+    <script>
+      // Contact details are never in the page: they are unscrambled only on a real click,
+      // so scrapers reading the source (or a bot that runs the page) find nothing to harvest.
+      const box = document.getElementById('contact');
+      const read = (name: 'e' | 'p') => {
+        const key = box?.dataset.k ?? '', raw = [...atob(box?.dataset[name] ?? '')].reverse();
+        return raw.map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))).join('');
+      };
+      const pretty = (tel: string) => tel.replace(/^(\+359)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
+      document.addEventListener('click', (e) => {
+        if (!e.isTrusted || !box) return;
+        const t = e.target as HTMLElement;
+        if (t.closest('[data-mail]')) { // "Get in touch": straight to the mail app
+          e.preventDefault(); e.stopPropagation();
+          location.href = `mailto:${read('e')}`;
+          return;
+        }
+        const b = t.closest<HTMLButtonElement>('[data-reveal]');
+        if (!b) return;
+        const phone = b.dataset.reveal === 'phone', value = read(phone ? 'p' : 'e');
+        const a = document.createElement('a');
+        a.className = b.className.replace('reveal', '').trim();
+        a.href = phone ? `tel:${value}` : `mailto:${value}`;
+        a.textContent = phone ? pretty(value) : value;
+        b.replaceWith(a);
+        a.focus();
+      }, true);
+    </script>
   </body>
 </html>
 
@@ -90,7 +121,12 @@ const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site
   .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; padding-bottom: 4rem; }
   .foot-kicker { color: #9a9a95; margin: 0 0 1rem; }
   .footer h2 { font-size: clamp(2.2rem, 5vw, 4rem); }
-  .foot-mail { display: inline-block; margin-top: 2rem; font-size: clamp(1.2rem, 2.4vw, 1.75rem); text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; margin-top: 2rem; }
+  .foot-mail, .foot-phone { display: inline-block; font-size: clamp(1.2rem, 2.4vw, 1.75rem); color: inherit; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .foot-phone { font-size: clamp(1rem, 1.8vw, 1.3rem); color: #c9c9c4; }
+  .reveal { font: inherit; font-size: clamp(1.2rem, 2.4vw, 1.75rem); background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .reveal.foot-phone { font-size: clamp(1rem, 1.8vw, 1.3rem); color: #c9c9c4; }
+  .reveal:hover, .foot-phone:hover { color: #fff; }
   .footer ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 1.5rem; }
   .footer ul a { text-decoration: none; color: #c9c9c4; }
   .footer ul a:hover { color: #fff; }
