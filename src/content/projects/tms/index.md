@@ -3,12 +3,12 @@ title: TMS
 tagline: >-
   Media buying to performance, pharma to fintech — a lot to show on one site. I mapped it into one clear route.
 category: Website
-order: 6
+order: 4
 client: TMS
 industry: Marketing & media agency
 location: Sofia, Bulgaria
 year: 2026
-services: [Web design, Visual system, Motion, Responsive design]
+services: [Web design, Rive animations, Responsive design, Custom development, Sanity CMS integration]
 website: https://tms.bg/
 cover: ./cover.jpg
 scrollShot: /scroll/tms-poster.webp
@@ -20,7 +20,7 @@ compare:
   after: /compare/tms-after.webp
   launched: "2026"
 overview: >-
-  TMS plans and buys media, runs performance marketing and builds brand strategy for FMCG, pharma, retail, fintech and auto. I turned their idea of mapping a route into a visual system — geometric shapes, bold numbers and a clear path to contact.
+  I designed and built a custom website for TMS, integrated with Sanity so the team can edit its content, with animations made in Rive. I turned their idea of mapping a route into a visual system — geometric shapes, bold numbers and a clear path to contact.
 results:
   - { value: "+45%", label: "Increase in conversions" }
   - { value: "+8 min", label: "Average time on the site, up from about 2 minutes" }

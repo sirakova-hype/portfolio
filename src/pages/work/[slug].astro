@@ -1,10 +1,11 @@
 ---
+import { existsSync } from 'node:fs';
 import { Image, getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 
 export async function getStaticPaths() {
-  const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  const all = (await getCollection('projects', (p) => !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
   return all.map((project, i) => ({
     params: { slug: project.id },
     props: { project, next: all[(i + 1) % all.length] },
@@ -12,6 +13,8 @@ export async function getStaticPaths() {
 }
 interface Props { project: CollectionEntry<'projects'>; next: CollectionEntry<'projects'> }
 const { project, next } = Astro.props;
+// a .webm twin is offered only when one was made: a missing source costs every visitor a 404 first
+const webm = (mp4: string) => { const w = mp4.replace(/\.mp4$/, '.webm'); return existsSync(`public${w}`) ? w : null; };
 const d = project.data;
 const host = d.website ? new URL(d.website).host.replace(/^www\./, '') : '';
 const story = [
@@ -67,7 +70,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
         {d.coverVideo ? (
           <video autoplay muted loop playsinline poster={heroPoster} aria-label={`${d.title} hero`}>
             <source src={d.coverVideo} type="video/mp4" />
-            <source src={d.coverVideo.replace(/\.mp4$/, '.webm')} type="video/webm" />
+            {webm(d.coverVideo) && <source src={webm(d.coverVideo)} type="video/webm" />}
           </video>
         ) : (
           <Image src={d.cover} alt={`${d.title} hero`} widths={[960, 1600, 2400]} sizes="(max-width: 1440px) 100vw, 1440px" loading="eager" fetchpriority="high" />
@@ -162,7 +165,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
                     {it.video ? (
                       <video autoplay muted loop playsinline preload="metadata" poster={it.poster} aria-label={alt}>
                         <source src={it.video} type="video/mp4" />
-                        <source src={it.video.replace(/\.mp4$/, '.webm')} type="video/webm" />
+                        {webm(it.video) && <source src={webm(it.video)} type="video/webm" />}
                       </video>
                     ) : (
                       <Image src={it.image} alt={alt} widths={[640, 1000, 1600, 2400]} sizes={it.wide ? '(max-width: 1440px) 100vw, 1440px' : '(max-width: 760px) 100vw, 50vw'} />
@@ -223,6 +226,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
           ? <img class="top" src={next.data.scrollShot} alt="" loading="lazy" decoding="async" />
           : <Image src={next.data.cover} alt="" widths={[640, 960]} sizes="(max-width: 760px) 100vw, 40vw" />}</div>
       </a>
+      <a href="/#work" class="back back-end">← All work</a>
     </section>
   </main>
 
@@ -292,6 +296,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
   .head { padding-top: 2rem; }
   .back { text-decoration: none; color: var(--muted); font-weight: 500; font-size: .95rem; }
   .back:hover { color: var(--ink); }
+  .back-end { display: inline-block; margin-top: 1.5rem; }
   .head-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 3rem; align-items: end; padding: clamp(2rem, 6vw, 4.5rem) 0 2.5rem; }
   @media (max-width: 860px) { .head-grid { grid-template-columns: 1fr; gap: 2rem; } }
   .status { display: inline-block; margin-left: .6rem; font-size: .8rem; background: #e8f8ee; border: 1px solid #bfe8cf; color: #13703a; border-radius: 99px; padding: .15rem .65rem; vertical-align: 1px; }

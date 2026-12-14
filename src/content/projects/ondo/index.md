@@ -3,7 +3,7 @@ title: ONDO
 tagline: >-
   Farmers want yield, resellers want margin — and one site spoke to neither. Now each gets its own path to a call.
 category: Website
-order: 1
+order: 3
 client: ONDO
 industry: Agri-tech
 location: Bulgaria

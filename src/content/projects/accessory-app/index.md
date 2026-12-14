@@ -5,6 +5,7 @@ tagline: >-
 category: Product
 status: In development
 order: 13
+hidden: true
 client: Confidential
 industry: Automotive accessories
 year: 2026

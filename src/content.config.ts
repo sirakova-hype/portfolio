@@ -11,6 +11,7 @@ const projects = defineCollection({
       // more kinds of work in the same project, e.g. a product that also had its website redesigned
       alsoIn: z.array(z.enum(['Website', 'Product', 'Branding'])).default([]),
       order: z.number().default(99),
+      hidden: z.boolean().default(false), // kept in the repo, left off the site
       status: z.string().optional(),
       client: z.string(),
       industry: z.string().optional(),

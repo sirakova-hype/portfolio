@@ -8,7 +8,7 @@ client: HYPE Agency
 industry: Digital agency
 location: Sofia, Bulgaria
 year: 2026
-services: [Web design, Art direction, Case study system, Responsive design, Content]
+services: [Web design, Case study system, Responsive design, Content]
 website: https://www.agencyhype.com/
 cover: ./cover.jpg
 scrollShot: /scroll/hype-poster.webp
@@ -19,7 +19,13 @@ compare:
   beforeUrl: https://web.archive.org/web/20260722135640/https://www.agencyhype.com/
   launched: "2026"
 overview: >-
-  One team instead of a vendor stack. I framed six services as plain jobs — decide what to build, design my product, shape my brand — and built case studies that lead with the number they moved.
-desktop: [./desktop-2.jpg, ./desktop-3.jpg, ./desktop-4.jpg]
+  A redesign of the agency's badly outdated site — one that does more than show pretty pictures. Knowing exactly how we work let me build the site's content and structure around it, and say plainly what results we deliver.
+challenge: >-
+  The cobbler's children have no shoes. Our own site waited behind client work for years — and once we started, every page had to get past the whole team, between deadlines for the clients who actually pay.
+approach: >-
+  Design and content are built around the job to be done — the result a client is actually after. A bold tone and direct language sell outcomes, not decorative deliverables.
+outcome: >-
+  The new site is yet to be announced. Quietly, it's already at work — new leads are reaching out through it.
+desktop: [./desktop-2.jpg, ./desktop-3.jpg, ./desktop-webdev-1.jpg, ./desktop-webdev-2.jpg]
 mobile: [./mobile-1.jpg, ./mobile-2.jpg, ./mobile-3.jpg]
 ---

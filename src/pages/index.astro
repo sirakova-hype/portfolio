@@ -4,7 +4,7 @@ import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site';
 
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const projects = (await getCollection('projects', (p) => !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
 const categories = [...new Set(projects.map((p) => p.data.category))];
 const headline = "We all skim. I'll spare you the fluff.";
 // Words marked with * are the "fluff" the intro selects and deletes, leaving "UX designer."
@@ -374,6 +374,50 @@ const notRather: [string, string][] = [
       cards.forEach((li) => { li.style.visibility = ''; li.style.zIndex = ''; li.style.removeProperty('--s'); li.style.removeProperty('--o'); });
     }
   }
+
+  /* One gesture = one project, like the intro screens. A free scroll let a flick or trackpad
+     momentum fly past several projects, and one mouse notch only nudged the wheel and snapped back.
+     Now the first part of a gesture turns to the next project and the rest of it is swallowed.
+     A gesture that started outside the pinned wheel (the intro handing over) does not turn it. */
+  /* Tells a new swipe from the momentum of the last one. A trackpad keeps sending a decaying tail
+     of wheel events for a second or two after the fingers lift, with no pause in between, so
+     "a pause of 200 ms" alone misses a new swipe made while that tail is still running. A new
+     swipe is: a pause, a change of direction, or deltas growing again after they had been falling
+     (momentum only ever falls). A mouse wheel sends steady notches, so a fast spin stays one gesture. */
+  const swipeDetector = () => {
+    let last = 0, prev = 0, dir = 0, falling = false;
+    return (dy: number) => {
+      const now = performance.now(), a = Math.abs(dy), d = Math.sign(dy);
+      const fresh = now - last > 180 || (d !== 0 && dir !== 0 && d !== dir) || (falling && a > 10 && a > prev * 1.5 + 4);
+      if (fresh) falling = false; else if (a < prev) falling = true;
+      last = now; prev = a; if (d) dir = d;
+      return fresh;
+    };
+  };
+  const isSwipe = swipeDetector();
+  let gSum = 0, gTurned = false, gForeign = false, busyUntil = 0, aim = -1, aimUntil = 0;
+  addEventListener('wheel', (e) => {
+    if (!wheel() || e.ctrlKey) return;
+    const now = performance.now();
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (isSwipe(dy)) { gSum = 0; gTurned = gForeign = false; } // a new gesture
+    const y = scrollY - top(), end = (visible.length - 1) * step();
+    const inside = y > -2 && y < end + 2;
+    if (!inside) { gForeign = true; return; } // the page or the intro owns it
+    // while the wheel is still gliding to a project, the next swipe counts from that project
+    const from = now < aimUntil && aim >= 0 ? aim : Math.round(y / step());
+    const next = from + (dy > 0 ? 1 : -1);
+    const leaving = next < 0 || next > visible.length - 1; // past the first or last project: let the page scroll
+    if (leaving && !gTurned && !(now < busyUntil)) return;
+    e.preventDefault();
+    if (gTurned || gForeign || leaving || now < busyUntil) return;
+    gSum += dy;
+    if (Math.abs(gSum) < 24) return; // a hair of trackpad drift does not turn it
+    gTurned = true;
+    busyUntil = now + 280; // two turns can't come from one jolt
+    aim = next; aimUntil = now + 900;
+    go(next);
+  }, { passive: false });
 
   chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter!)));
   addEventListener('scroll', onScroll, { passive: true });
@@ -747,15 +791,29 @@ const notRather: [string, string][] = [
     addEventListener('scroll', parallax, { passive: true });
 
     // one gesture = one screen; what is left of the gesture that turned it (trackpad momentum) is ignored
-    let spent = false, turned = false, lastWheel = 0;
+    /* Tells a new swipe from the momentum of the last one. A trackpad keeps sending a decaying tail
+       of wheel events for a second or two after the fingers lift, with no pause in between, so
+       "a pause of 200 ms" alone misses a new swipe made while that tail is still running. A new
+       swipe is: a pause, a change of direction, or deltas growing again after they had been falling
+       (momentum only ever falls). A mouse wheel sends steady notches, so a fast spin stays one gesture. */
+    const swipeDetector = () => {
+      let last = 0, prev = 0, dir = 0, falling = false;
+      return (dy: number) => {
+        const now = performance.now(), a = Math.abs(dy), d = Math.sign(dy);
+        const fresh = now - last > 180 || (d !== 0 && dir !== 0 && d !== dir) || (falling && a > 10 && a > prev * 1.5 + 4);
+        if (fresh) falling = false; else if (a < prev) falling = true;
+        last = now; prev = a; if (d) dir = d;
+        return fresh;
+      };
+    };
+    const isSwipe = swipeDetector();
+    let spent = false, turned = false;
     const atWorkTop = () => scrollY <= stop(LAST) + 2;
     const owned = (up: boolean) => !(idx === LAST && !busy) || (up && atWorkTop());
     addEventListener('wheel', (e) => {
       if (e.ctrlKey) return; // pinch to zoom
-      const now = performance.now();
-      if (now - lastWheel > 200) spent = turned = false;
-      lastWheel = now;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      if (isSwipe(dy)) spent = turned = false;
       if (!owned(dy < 0)) return; // normal scrolling below
       e.preventDefault();
       if (busy || turned) return;
@@ -1342,7 +1400,7 @@ const notRather: [string, string][] = [
   .slide.on { pointer-events: auto; }
   .slide h2 { font-size: clamp(2.4rem, 5vw, 4.75rem); line-height: 1; padding-bottom: .12em; }
   .word { display: inline-block; overflow: hidden; vertical-align: top; white-space: nowrap; padding-bottom: .12em; margin-bottom: -.12em; }
-  .word + .word { margin-left: .22em; }
+  .word:not(:last-child) { margin-right: .22em; } /* on the right: a word that wraps to a new line starts flush left */
   .ch { display: inline-block; transform: translateY(115%); transition: transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i) * 16ms); }
   .slide.up .ch { transform: translateY(-115%); }
   .slide.on .ch { transform: none; }

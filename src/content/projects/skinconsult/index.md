@@ -3,7 +3,7 @@ title: Skin Consult
 tagline: >-
   Nobody searches for a clinic — they search for a procedure. Now every procedure has its own page, price and booking.
 category: Website
-order: 2
+order: 8
 client: Skin Consult
 industry: Healthcare / Dermatology
 location: Sofia, Bulgaria
