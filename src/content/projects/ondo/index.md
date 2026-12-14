@@ -17,6 +17,11 @@ compare:
   beforeDate: Feb 2023
   beforeUrl: https://web.archive.org/web/20230201125537/https://ondo.io/
   launched: June 2023
+results:
+  - { value: "35%+", label: Increase in conversions }
+  - { value: "~14 mins", label: Time to book a call }
+  - { value: "+8 min", label: "Time on site (from ~2 min)" }
+  - { value: "+4", label: New partners onboarded in the first 6 months }
 overview: >-
   Complex agri-tech, turned into booked calls. Designed with ONDO's marketing team and built with Webdesh.
 challenge: >-
