@@ -61,7 +61,7 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
         <div class="hero site">
           <div class="screen">
             {d.scrollVideo
-              ? <video class="rec" src={d.scrollVideo} poster={d.scrollShot} autoplay muted loop playsinline preload="auto" aria-label={`${d.title} home page`}></video>
+              ? <video class="rec" src={d.scrollVideo} poster={d.scrollShot} muted loop playsinline preload="auto" aria-label={`${d.title} home page`}></video>
               : <img class="page" src={d.scrollShot} alt={`${d.title} home page`} width="1000" loading="eager" decoding="async" />}
           </div>
         </div>
@@ -252,12 +252,11 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
   }
   /* A Figma page in the hero scrolls like the live site: the hero for a moment, an even scroll to the
      end, a beat, a fade back to the top, and again. Reduced motion keeps the top still; the
-     recordings likewise stay on their first frame. */
+     recordings likewise stay on their first frame (they have no autoplay). */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the same pace as the recordings: 240 px of a 1440 px wide page per second, about 3.5 seconds a screen
   const PACE = 240 / 1440;
   const rec = document.querySelector<HTMLVideoElement>('.hero.site .rec');
-  if (rec && reduce) { rec.removeAttribute('autoplay'); rec.pause(); rec.currentTime = 0; }
   const img = document.querySelector<HTMLImageElement>('.hero.site .page');
   let tour: Animation | undefined;
   function start() {
@@ -277,18 +276,25 @@ const heroPoster = d.coverVideo ? (await getImage({ src: d.cover, width: 1920, f
       { transform: 'translateY(0)', opacity: 1, offset: 1 },
     ], { duration: total, iterations: Infinity });
   }
-  if (img) {
-    if (img.complete && img.naturalHeight) start(); else img.addEventListener('load', start, { once: true });
-    addEventListener('resize', start);
-    // hovering holds the page still so it can be read
-    const frame = img.closest('.hero')!;
-    frame.addEventListener('pointerenter', () => tour?.pause());
-    frame.addEventListener('pointerleave', () => tour?.play());
-  }
-  if (rec) {
-    const frame = rec.closest('.hero')!;
-    frame.addEventListener('pointerenter', () => rec.pause());
-    frame.addEventListener('pointerleave', () => { if (!reduce) rec.play().catch(() => {}); });
+  /* The page starts moving only once the reader has scrolled down to it, so it is not already
+     running while they are still on the title and the description. Hovering does not stop it. */
+  const frame = document.querySelector<HTMLElement>('.hero.site');
+  let reached = false;
+  const begin = () => {
+    reached = true;
+    if (img) { if (img.complete && img.naturalHeight) start(); else img.addEventListener('load', start, { once: true }); }
+    if (rec && !reduce) { rec.currentTime = 0; rec.play().catch(() => {}); }
+  };
+  if (frame && (img || rec)) {
+    // "reached": most of the frame is on screen (or as much of it as a short window can show)
+    const io = new IntersectionObserver((entries) => {
+      const e = entries[0];
+      if (!e.isIntersecting || (e.intersectionRatio < 0.6 && e.intersectionRect.height < innerHeight * 0.6)) return;
+      io.disconnect();
+      begin();
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+    io.observe(frame);
+    addEventListener('resize', () => { if (reached) start(); });
   }
 </script>
 

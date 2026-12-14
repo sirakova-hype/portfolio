@@ -5,6 +5,20 @@ import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site';
 
 const projects = (await getCollection('projects', (p) => !p.data.hidden)).sort((a, b) => a.data.order - b.data.order);
+
+// work history, from LinkedIn; months are counted the way LinkedIn counts them (both ends included)
+const jobs = [
+  { company: 'Agency HYPE', role: 'UX Designer', from: [2023, 4], to: null },
+  { company: 'App Factory', role: 'UX/UI Designer', from: [2022, 9], to: [2023, 11] },
+  { company: 'Perspective Unity', role: 'UX/UI Designer', from: [2021, 7], to: [2022, 4] },
+  { company: 'Freelance', role: 'Projects for my own clients', from: [2020, 1], to: [2021, 12], yearsOnly: true },
+];
+const now = new Date();
+const span = (from: number[], to: number[] | null) => {
+  const [ty, tm] = to ?? [now.getFullYear(), now.getMonth() + 1];
+  const m = (ty - from[0]) * 12 + (tm - from[1]) + 1, y = Math.floor(m / 12), r = m % 12;
+  return [y && `${y} yr${y > 1 ? 's' : ''}`, r && `${r} mo${r > 1 ? 's' : ''}`].filter(Boolean).join(' ');
+};
 const categories = [...new Set(projects.map((p) => p.data.category))];
 const headline = "We all skim. I'll spare you the fluff.";
 // Words marked with * are the "fluff" the intro selects and deletes, leaving "UX designer."
@@ -56,6 +70,7 @@ const notRather: [string, string][] = [
         <div class="cue" aria-hidden="true">Scroll</div>
       </section>
       <section class="pg p2" aria-label="Not, rather">
+        <div class="pin">
         <div class="inner wrap">
           <table class="contrast">
             <thead><tr><th scope="col">Not</th><th scope="col">Rather</th></tr></thead>
@@ -68,8 +83,10 @@ const notRather: [string, string][] = [
           <div class="hops" aria-hidden="true"></div>
         </div>
         <div class="cue" aria-hidden="true">Scroll</div>
+        </div>
       </section>
       <section class="pg p3" aria-label="A note">
+        <div class="pin">
         <div class="inner wrap">
           <p class="say" id="say">
             {sayLead.split(' ').map((w) => <Fragment><span class="wd"><span class="wi">{w}</span></span>{' '}</Fragment>)}
@@ -78,6 +95,7 @@ const notRather: [string, string][] = [
           </p>
         </div>
         <div class="cue" aria-hidden="true">Scroll</div>
+        </div>
       </section>
       <nav class="dots" aria-label="Intro screens">
         {['Intro', 'Not, rather', 'A note', 'Work'].map((n) => <button type="button" aria-label={n}></button>)}
@@ -141,6 +159,7 @@ const notRather: [string, string][] = [
                   );
                 })}
               </h2>
+              <p class="blurb">{p.data.tagline}</p>
               <span class="tags">
                 <span class="tag">{p.data.category}</span>
                 {p.data.alsoIn.map((c) => <span class="tag">{c}</span>)}
@@ -159,6 +178,19 @@ const notRather: [string, string][] = [
 
     <section class="outro wrap">
       <p>Still here? Then you don't skim.</p>
+      <div class="me">
+        <h2 class="me-label">About me</h2>
+        <ul class="jobs">
+          {jobs.map((j) => (
+            <li>
+              <strong>{j.company}</strong>
+              <span>{j.role}</span>
+              <span class="len">{j.from[0]}–{j.to ? j.to[0] : 'now'}{!j.yearsOnly && ` · ${span(j.from, j.to)}`}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="off">Off the clock: dog person, completely owned by Johnny. Winters on a snowboard — upright, mostly. Always halfway through a book. Not a gamer, just endlessly curious about games. A southern soul from Plovdiv, with a bachelor's in Engineering Design from the Technical University. Sketcher, dreamer.</p>
+      </div>
       <a class="cta" href="#contact" data-mail>Get in touch <span aria-hidden="true">→</span></a>
     </section>
   </main>
@@ -177,7 +209,6 @@ const notRather: [string, string][] = [
   let active = -1;
   let raf = 0;
   let last = 0; // time of the previous frame
-  let snapTimer = 0;
 
   const wheel = () => work.classList.contains('is-wheel');
   const step = () => innerHeight * 0.6; // scroll distance per project
@@ -329,14 +360,6 @@ const notRather: [string, string][] = [
     // while the section is still scrolling in, the wheel turns into place from one card below
     target = y < 0 ? Math.max(-1, y / (innerHeight * 0.8)) : Math.min(visible.length - 1, y / step());
     if (!raf && current !== target) raf = requestAnimationFrame(tick);
-    // settle on the nearest project once scrolling stops, while the wheel is pinned
-    clearTimeout(snapTimer);
-    if (y > 0 && y < (visible.length - 1) * step()) {
-      snapTimer = window.setTimeout(() => {
-        const to = top() + Math.round(target) * step();
-        if (Math.abs(to - scrollY) > 2) scrollTo({ top: to, behavior: 'smooth' });
-      }, 200);
-    }
   }
 
   function go(n: number) {
@@ -374,50 +397,6 @@ const notRather: [string, string][] = [
       cards.forEach((li) => { li.style.visibility = ''; li.style.zIndex = ''; li.style.removeProperty('--s'); li.style.removeProperty('--o'); });
     }
   }
-
-  /* One gesture = one project, like the intro screens. A free scroll let a flick or trackpad
-     momentum fly past several projects, and one mouse notch only nudged the wheel and snapped back.
-     Now the first part of a gesture turns to the next project and the rest of it is swallowed.
-     A gesture that started outside the pinned wheel (the intro handing over) does not turn it. */
-  /* Tells a new swipe from the momentum of the last one. A trackpad keeps sending a decaying tail
-     of wheel events for a second or two after the fingers lift, with no pause in between, so
-     "a pause of 200 ms" alone misses a new swipe made while that tail is still running. A new
-     swipe is: a pause, a change of direction, or deltas growing again after they had been falling
-     (momentum only ever falls). A mouse wheel sends steady notches, so a fast spin stays one gesture. */
-  const swipeDetector = () => {
-    let last = 0, prev = 0, dir = 0, falling = false;
-    return (dy: number) => {
-      const now = performance.now(), a = Math.abs(dy), d = Math.sign(dy);
-      const fresh = now - last > 180 || (d !== 0 && dir !== 0 && d !== dir) || (falling && a > 10 && a > prev * 1.5 + 4);
-      if (fresh) falling = false; else if (a < prev) falling = true;
-      last = now; prev = a; if (d) dir = d;
-      return fresh;
-    };
-  };
-  const isSwipe = swipeDetector();
-  let gSum = 0, gTurned = false, gForeign = false, busyUntil = 0, aim = -1, aimUntil = 0;
-  addEventListener('wheel', (e) => {
-    if (!wheel() || e.ctrlKey) return;
-    const now = performance.now();
-    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (isSwipe(dy)) { gSum = 0; gTurned = gForeign = false; } // a new gesture
-    const y = scrollY - top(), end = (visible.length - 1) * step();
-    const inside = y > -2 && y < end + 2;
-    if (!inside) { gForeign = true; return; } // the page or the intro owns it
-    // while the wheel is still gliding to a project, the next swipe counts from that project
-    const from = now < aimUntil && aim >= 0 ? aim : Math.round(y / step());
-    const next = from + (dy > 0 ? 1 : -1);
-    const leaving = next < 0 || next > visible.length - 1; // past the first or last project: let the page scroll
-    if (leaving && !gTurned && !(now < busyUntil)) return;
-    e.preventDefault();
-    if (gTurned || gForeign || leaving || now < busyUntil) return;
-    gSum += dy;
-    if (Math.abs(gSum) < 24) return; // a hair of trackpad drift does not turn it
-    gTurned = true;
-    busyUntil = now + 280; // two turns can't come from one jolt
-    aim = next; aimUntil = now + 900;
-    go(next);
-  }, { passive: false });
 
   chips.forEach((chip) => chip.addEventListener('click', () => applyFilter(chip.dataset.filter!)));
   addEventListener('scroll', onScroll, { passive: true });
@@ -561,7 +540,6 @@ const notRather: [string, string][] = [
   const cue2 = pages[1].querySelector<HTMLElement>('.cue')!;
   table.classList.add('hopping');
   const BALL = 16, DOT = 0.5;
-  const FACTOR = 1.6; // px of the dot's path per px of wheel
   const balls = rows.map(() => {
     const b = document.createElement('span');
     b.className = 'ball';
@@ -640,15 +618,7 @@ const notRather: [string, string][] = [
     drawAll();
     if (P !== goalP) sraf = requestAnimationFrame(scrubLoop); else sLast = 0;
   }
-  // true when the dot used up the gesture, false when the gesture should turn the screen
-  function scrub(delta: number) {
-    if (!plans) return true; // rows still coming in
-    if ((delta > 0 && goalP >= totalP - 0.5) || (delta < 0 && goalP <= 0.5)) return false;
-    goalP = Math.max(0, Math.min(totalP, goalP + delta * FACTOR));
-    if (!sraf) sraf = requestAnimationFrame(scrubLoop);
-    return true;
-  }
-  let contrastStarted = false, rowsDone = false;
+  let contrastStarted = false, rowsDone = false, syncScroll: (() => void) | null = null;
   const completeRows = () => { if (plans) { goalP = P = totalP; drawAll(); } };
   // done: show the finished state at once (the page was opened further down, or motion is reduced)
   async function contrast(done = false) {
@@ -664,6 +634,7 @@ const notRather: [string, string][] = [
     if (!rowsDone) await wait(150 + all.length * 110 + 850); // until the rows have fully settled
     measureRows();
     if (rowsDone) completeRows();
+    syncScroll?.(); // the dot goes to where the scroll already is
   }
   addEventListener('resize', () => { if (plans) measureRows(); });
   document.fonts.ready.then(() => { if (plans) measureRows(); }); // a late font changes where the words are
@@ -671,10 +642,8 @@ const notRather: [string, string][] = [
   /* ---------- screen 3: the sentence, written in by the scroll ---------- */
   const p3 = pages[2], cue3 = p3.querySelector<HTMLElement>('.cue');
   const sayWords = [...p3.querySelectorAll<HTMLElement>('.say .wi')];
-  const SAY_RATE = 0.024;                  // words per px of wheel: about 8 notches for the whole sentence
   const SAY_TOTAL = sayWords.length + 2.2; // room for the last words to finish
-  const HOLD = 300;                        // ms the finished sentence stays before a scroll may move on
-  let Q = 0, goalQ = 0, qraf = 0, qLast = 0, doneAt = 0, sayPlayed = false;
+  let Q = 0, goalQ = 0, qraf = 0, qLast = 0, doneAt = 0;
   function drawSay() {
     sayWords.forEach((w, i) => {
       const t = clamp((Q - i) / 3.2); // each word comes in over about three words of scroll, so they flow into each other
@@ -698,171 +667,86 @@ const notRather: [string, string][] = [
     settled();
     if (Q !== goalQ) qraf = requestAnimationFrame(sayLoop); else qLast = 0;
   }
-  // true when the sentence used up the gesture, false when the gesture should turn the screen
-  function sayScrub(delta: number) {
-    if (delta > 0 && goalQ >= SAY_TOTAL - 0.01) return !doneAt || performance.now() - doneAt < HOLD; // still holding
-    if (delta < 0 && goalQ <= 0.01) return false;
-    goalQ = Math.max(0, Math.min(SAY_TOTAL, goalQ + delta * SAY_RATE));
-    if (!qraf) qraf = requestAnimationFrame(sayLoop);
-    return true;
-  }
-  // whole: show the finished sentence at once (coming back up from the work, or motion is reduced)
-  function closing(whole = false) {
-    if (whole) {
-      sayPlayed = true;
-      goalQ = Q = SAY_TOTAL; drawSay();
-      if (!doneAt) doneAt = performance.now() - HOLD;
-      p3.classList.add('arrived');
-      return;
-    }
-    if (sayPlayed) return;
-    sayPlayed = true;
-    goalQ = 2.4; // the first word comes in by itself, as a hint of what scrolling does
-    if (!qraf) qraf = requestAnimationFrame(sayLoop);
+  // the finished sentence at once (reduced motion)
+  function closing() {
+    goalQ = Q = SAY_TOTAL; drawSay();
+    p3.classList.add('arrived');
   }
 
-  /* ---------- the pager ---------- */
+  /* ---------- the scroll drives everything ----------
+     Nothing is locked and no gesture is taken over: the page scrolls natively. Screens 2 and 3 are
+     taller than the window and their content is pinned (sticky), so the distance scrolled inside
+     them is the progress of the dot and of the sentence, forward and back. */
   const dotEls = [...document.querySelectorAll<HTMLButtonElement>('.dots button')];
   const inners = pages.map((p) => p.querySelector<HTMLElement>('.inner')!);
   const LAST = pages.length; // the work
   const stop = (i: number) => Math.max(0, (i < LAST ? pages[i] : work).getBoundingClientRect().top + scrollY - HEADER);
-  let idx = 0, cameFrom = 0, busy = false;
-  const setFree = (free: boolean) => { root.classList.toggle('locked', !free); root.classList.toggle('free', free); };
-  function arrive(i: number) {
-    dotEls.forEach((d, j) => d.classList.toggle('on', j === i));
-    if (i >= 1) finishIntro();
-    if (i === 1) contrast();
-    if (i === 2) closing(cameFrom === LAST);
-    if (i === LAST) { contrast(true); closing(true); }
-  }
-  // while moving between screens the old one drifts up and fades and the new one rises in
+  const track = (i: number) => Math.max(0, pages[i].offsetHeight - (innerHeight - HEADER)); // pinned distance of a screen
+  // while a screen comes in or leaves, its content drifts and fades; while it is pinned it is at rest
   function parallax() {
     const vh = innerHeight;
     inners.forEach((el, i) => {
-      const p = (scrollY - stop(i)) / vh;
+      const y = scrollY - stop(i), tr = track(i);
+      const p = (y < 0 ? y : y > tr ? y - tr : 0) / vh;
       if (Math.abs(p) > 1.3) return;
       if (Math.abs(p) < 0.002) { el.style.transform = ''; el.style.opacity = ''; return; } // at rest: crisp text, no half pixels
       el.style.transform = `translateY(${(p * 38).toFixed(2)}vh)`;
       el.style.opacity = String(1 - clamp(Math.abs(p) * 1.25));
     });
   }
-  function go(i: number) {
-    i = Math.max(0, Math.min(LAST, i));
-    if (busy || i === idx) return;
-    busy = true;
-    if (i < LAST) setFree(false);
-    dotEls.forEach((d, j) => d.classList.toggle('on', j === i));
-    const from = scrollY, to = stop(i), t0 = performance.now(), dur = 1050;
-    const step = (t: number) => {
-      const u = clamp((t - t0) / dur);
-      jump(from + (to - from) * (u < 0.5 ? 8 * u ** 4 : 1 - (-2 * u + 2) ** 4 / 2)); // quart in-out
-      parallax(); // in the same frame as the scroll, so the text never trails a frame behind
-      if (u < 1) return requestAnimationFrame(step);
-      cameFrom = idx; idx = i; busy = false;
-      if (i === LAST) setFree(true);
-      arrive(i);
-    };
-    requestAnimationFrame(step);
-  }
-  // let the page go: used for links into the page below, and when it loads with one
-  function release() {
-    idx = cameFrom = LAST; busy = false;
-    setFree(true);
-    arrive(LAST);
-  }
+  const go = (i: number) => scrollTo({ top: stop(Math.max(0, Math.min(LAST, i))), behavior: 'smooth' });
 
   if (calm) {
     // plain sections: everything in its final state
     introDone = true;
     contrast(true);
-    closing(true);
+    closing();
   } else {
     drawSay();
     try { history.scrollRestoration = 'manual'; } catch (e) {}
+    let lastY = 0;
+    const sync = () => {
+      const y = scrollY, vh = innerHeight;
+      // screen 1 plays by itself; scrolling plays it out faster, and leaving it finishes it
+      if (!introDone) {
+        if (y > lastY) rushIntro((y - lastY) * 7);
+        if (y > stop(1) - vh * 0.45) finishIntro();
+      }
+      lastY = y;
+      // screen 2: the rows come in as it arrives, then the scroll moves the dot
+      if (!contrastStarted && y > stop(1) - vh * 0.6) contrast();
+      if (plans) {
+        goalP = clamp((y - stop(1)) / (track(1) || 1)) * totalP;
+        if (!sraf && P !== goalP) sraf = requestAnimationFrame(scrubLoop);
+      }
+      // screen 3: the first words come in by themselves as a hint, the scroll writes the rest
+      const y3 = y - stop(2);
+      goalQ = Math.max(y3 > -vh * 0.45 ? 2.4 : 0, clamp(y3 / (track(2) || 1)) * SAY_TOTAL);
+      if (!qraf && Q !== goalQ) qraf = requestAnimationFrame(sayLoop);
+      // the dots follow the scroll and step aside once the work begins
+      let at = 0;
+      for (let i = 1; i <= LAST; i++) if (y >= stop(i) - vh * 0.5) at = i;
+      dotEls.forEach((d, j) => d.classList.toggle('on', j === at));
+      root.classList.toggle('free', at === LAST);
+      parallax();
+    };
+    syncScroll = sync;
     // jump straight to something below the intro (no smooth scroll through the screens)
     const below = (hash: string) => {
       const t = hash ? document.querySelector<HTMLElement>(hash) : null;
       return t && t.getBoundingClientRect().top + scrollY >= stop(LAST) - 1 ? t : null;
     };
-    const land = (t: HTMLElement) => { finishIntro(); release(); jump(Math.max(stop(LAST), t.getBoundingClientRect().top + scrollY - HEADER)); parallax(); };
+    const land = (t: HTMLElement) => { finishIntro(); contrast(true); jump(Math.max(stop(LAST), t.getBoundingClientRect().top + scrollY - HEADER)); sync(); };
     const target = below(location.hash);
     if (target) land(target);
-    else { jump(0); setFree(false); arrive(0); intro(); }
-    addEventListener('scroll', parallax, { passive: true });
-
-    // one gesture = one screen; what is left of the gesture that turned it (trackpad momentum) is ignored
-    /* Tells a new swipe from the momentum of the last one. A trackpad keeps sending a decaying tail
-       of wheel events for a second or two after the fingers lift, with no pause in between, so
-       "a pause of 200 ms" alone misses a new swipe made while that tail is still running. A new
-       swipe is: a pause, a change of direction, or deltas growing again after they had been falling
-       (momentum only ever falls). A mouse wheel sends steady notches, so a fast spin stays one gesture. */
-    const swipeDetector = () => {
-      let last = 0, prev = 0, dir = 0, falling = false;
-      return (dy: number) => {
-        const now = performance.now(), a = Math.abs(dy), d = Math.sign(dy);
-        const fresh = now - last > 180 || (d !== 0 && dir !== 0 && d !== dir) || (falling && a > 10 && a > prev * 1.5 + 4);
-        if (fresh) falling = false; else if (a < prev) falling = true;
-        last = now; prev = a; if (d) dir = d;
-        return fresh;
-      };
-    };
-    const isSwipe = swipeDetector();
-    let spent = false, turned = false;
-    const atWorkTop = () => scrollY <= stop(LAST) + 2;
-    const owned = (up: boolean) => !(idx === LAST && !busy) || (up && atWorkTop());
-    addEventListener('wheel', (e) => {
-      if (e.ctrlKey) return; // pinch to zoom
-      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      if (isSwipe(dy)) spent = turned = false;
-      if (!owned(dy < 0)) return; // normal scrolling below
-      e.preventDefault();
-      if (busy || turned) return;
-      if (idx === 0 && !introDone) { if (dy > 0) rushIntro(Math.min(dy, 150) * 6); spent = true; return; } // scrolling plays the intro out, it does not skip it
-      if (idx === 1 && scrub(dy)) { spent = true; return; } // the same gesture can't also turn the screen
-      if (idx === 2 && sayScrub(dy)) { spent = true; return; }
-      if (spent || Math.abs(dy) < 6) return;
-      spent = turned = true;
-      go(idx + (dy > 0 ? 1 : -1));
-    }, { passive: false });
-
-    let ty: number | null = null, tlast = 0, tspent = false, tturned = false;
-    addEventListener('touchstart', (e) => { ty = tlast = e.touches[0].clientY; tspent = tturned = false; }, { passive: true });
-    addEventListener('touchmove', (e) => {
-      if (ty === null) return;
-      const y = e.touches[0].clientY, dy = ty - y, step = tlast - y; // > 0: finger moves up, page goes down
-      tlast = y;
-      if (!owned(dy < 0)) return;
-      e.preventDefault();
-      if (busy || tturned) return;
-      if (idx === 0 && !introDone) { if (step > 0) rushIntro(step * 9); tspent = true; return; }
-      if (idx === 1 && step && scrub(step * 1.5)) { tspent = true; return; }
-      if (idx === 2 && step && sayScrub(step * 1.5)) { tspent = true; return; }
-      if (tspent || Math.abs(dy) < 36) return;
-      tspent = tturned = true;
-      go(idx + (dy > 0 ? 1 : -1));
-    }, { passive: false });
-    addEventListener('touchend', () => { ty = null; }, { passive: true });
-
-    addEventListener('keydown', (e) => {
-      const next = ['ArrowDown', 'PageDown', ' '].includes(e.key), prev = ['ArrowUp', 'PageUp'].includes(e.key);
-      if ((!next && !prev) || e.metaKey || e.ctrlKey || e.altKey || !owned(prev)) return;
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, button, a') && e.key === ' ') return;
-      e.preventDefault();
-      if (busy) return;
-      if (idx === 0 && !introDone) { if (next) rushIntro(700); return; }
-      if (idx === 1 && scrub((next ? 1 : -1) * 120)) return;
-      if (idx === 2 && sayScrub((next ? 1 : -1) * 120)) return;
-      go(idx + (next ? 1 : -1));
-    });
+    else { jump(0); intro(); sync(); }
+    addEventListener('scroll', sync, { passive: true });
     dotEls.forEach((d, j) => d.addEventListener('click', () => go(j)));
-
-    // momentum carrying the page back above the work hands it to the pager
-    addEventListener('scroll', () => { if (idx === LAST && !busy && scrollY < stop(LAST) - 4) go(LAST - 1); }, { passive: true });
     addEventListener('resize', () => {
       if (!introDone && (flip1 || flip2)) finishIntro(); // the measured moves no longer fit the new layout
-      if (!busy && idx < LAST) { jump(stop(idx)); parallax(); }
+      sync();
     });
-    // links to something below the intro (Work, About) let the page go first
+    // links to something below the intro (Work, About) skip the screens
     document.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
       if (!a || a.pathname !== location.pathname) return;
@@ -872,8 +756,7 @@ const notRather: [string, string][] = [
       land(t);
       history.pushState(null, '', a.hash);
     }, true);
-    // the address changed to something below the intro (back / forward, or typed in): let the page go as well
-    addEventListener('hashchange', () => { const t = below(location.hash); if (t && idx < LAST) land(t); });
+    addEventListener('hashchange', () => { const t = below(location.hash); if (t) land(t); });
   }
 
   /* ---------- "fluff" swells under the cursor ----------
@@ -1262,10 +1145,15 @@ const notRather: [string, string][] = [
   /* The intro: three screens. Hidden start states only apply while it plays (.intro-play on <html>),
      so without JS or with reduced motion everything shows in its final state. */
   .intro { --ease: cubic-bezier(.22,1,.36,1); }
-  :global(html.locked) { overflow: hidden; }
   :global(html.intro-play) { scrollbar-gutter: stable; } /* no sideways jump when the scrollbar comes and goes */
   .pg { min-height: calc(100vh - 65px); min-height: calc(100svh - 65px); display: flex; align-items: center; position: relative; padding-block: 2.5rem; }
   :global(.intro-play) .pg { height: calc(100vh - 65px); height: calc(100svh - 65px); }
+  /* screens 2 and 3: a tall track with the content pinned, so scrolling through it drives the animation */
+  .pin { display: contents; }
+  :global(.intro-play) .p2, :global(.intro-play) .p3 { display: block; padding: 0; }
+  :global(.intro-play) .p2 { height: calc(200svh - 65px); }
+  :global(.intro-play) .p3 { height: calc(185svh - 65px); }
+  :global(.intro-play) .pin { display: flex; align-items: center; position: sticky; top: 65px; height: calc(100vh - 65px); height: calc(100svh - 65px); padding-block: 2.5rem; box-sizing: border-box; }
   .inner { position: relative; padding-right: clamp(0rem, 3vw, 2.5rem); will-change: transform, opacity; }
 
   /* 1. "<fluff> UX designer <fluff>." large, then the small grey line above the headline */
@@ -1335,7 +1223,20 @@ const notRather: [string, string][] = [
   @media (prefers-reduced-motion: reduce) { .cue::after { animation: none; } }
 
   .outro { padding-top: clamp(4rem, 8vw, 7rem); }
-  .outro p { margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+  .outro > p { margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+  .me { margin: clamp(2rem, 4vw, 3rem) 0 clamp(2.5rem, 5vw, 3.5rem); max-width: 46rem; }
+  .me-label { margin: 0 0 1rem; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .jobs { list-style: none; margin: 0 0 1.75rem; padding: 0; }
+  .jobs li { display: grid; grid-template-columns: 11rem 1fr auto; gap: 1rem; align-items: baseline; padding: .8rem 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+  .jobs li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+  .jobs strong { font-weight: 600; }
+  .jobs span { color: var(--muted); }
+  .jobs .len { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .off { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.55; color: var(--muted); }
+  @media (max-width: 600px) {
+    .jobs li { grid-template-columns: 1fr auto; gap: .2rem 1rem; }
+    .jobs li span:not(.len) { grid-row: 2; grid-column: 1 / -1; }
+  }
   .cta { display: inline-flex; gap: .5rem; align-items: center; text-decoration: none; font-weight: 500; background: var(--btn); color: var(--bg); padding: .8rem 1.4rem; border-radius: 99px; transition: background-color .25s, color .25s; }
   .cta:hover { background: var(--btn-hover); color: var(--ink); }
   .cta:active { background: var(--btn-press); color: var(--ink); }
@@ -1404,6 +1305,8 @@ const notRather: [string, string][] = [
   .ch { display: inline-block; transform: translateY(115%); transition: transform .55s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i) * 16ms); }
   .slide.up .ch { transform: translateY(-115%); }
   .slide.on .ch { transform: none; }
+  .slide .blurb { margin: -.35rem 0 0; max-width: 34ch; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+  .slide.on .blurb { opacity: 1; transform: none; transition-delay: .08s; }
   .slide .tags, .slide .view { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
   .slide.on .tags, .slide.on .view { opacity: 1; transform: none; transition-delay: .12s; }
   .slide .tags { flex-direction: row; flex-wrap: wrap; align-items: center; }
